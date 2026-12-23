@@ -638,7 +638,7 @@ export function createBeforeSendHandler(
 
     if (exact.has(content) || patterns.some(pattern => pattern.test(content))) return
 
-    const matches = automaton.findAll(content)
+    const matches = automaton.findAll(content).filter(match => match.word !== '.com')
     if (!matches.length) return
     let hits = matches
     if (trustedLiterals.length) {

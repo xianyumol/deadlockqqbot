@@ -279,50 +279,67 @@ export function formatMatches(
 }
 
 function matchPlayerKda(player: MatchPlayer): string {
+  const last = Array.isArray(player.stats) ? player.stats[player.stats.length - 1] : undefined
   return [
-    player.player_kills ?? player.kills,
-    player.player_deaths ?? player.deaths,
-    player.player_assists ?? player.assists,
+    player.kills ?? player.player_kills ?? last?.kills,
+    player.deaths ?? player.player_deaths ?? last?.deaths,
+    player.assists ?? player.player_assists ?? last?.assists,
   ].map(value => formatNumber(value)).join('/')
 }
 
-export function formatMatch(matchId: string, metadata: MatchMetadata, heroes: Hero[]): string {
+export function matchParticipants(metadata: MatchMetadata): MatchPlayer[] {
+  const nested = metadata.match_info?.players
+  const players = Array.isArray(nested) && nested.length
+    ? nested
+    : Array.isArray(metadata.players) ? metadata.players : []
+  return players.filter(player => player && (player.team ?? player.player_team) !== 16)
+}
+
+export function formatMatch(
+  matchId: string,
+  metadata: MatchMetadata,
+  heroes: Hero[],
+  names: ReadonlyMap<number, string> = new Map(),
+): string {
   const info = (metadata.match_info ?? metadata) as MatchInfo
   const heroMap = new Map(heroes.map(hero => [hero.id, hero.name]))
-  const players = Array.isArray(info.players)
-    ? info.players
-    : Array.isArray(metadata.players) ? metadata.players : []
+  const players = matchParticipants(metadata)
+  const winner = info.winning_team
   const lines = [
     `【比赛详情】#${safe(info.match_id ?? matchId)}`,
     `开始时间：${formatTimestamp(info.start_time)}`,
-    `时长：${formatDuration(info.duration_s ?? info.match_duration_s)}`,
-    `获胜队伍：${info.winning_team === undefined ? EMPTY : `队伍 ${info.winning_team}`}`,
+    `时长：${formatDuration(info.duration_s ?? info.match_duration_s)}｜玩家：${players.length} 人`,
+    `获胜队伍：${winner === 0 || winner === 1 ? `队伍 ${winner}` : EMPTY}`,
   ]
   if (!players.length) {
     lines.push('玩家数据：API 暂未返回可识别的数据。')
     return lines.join('\n')
   }
 
-  const groups = new Map<string, MatchPlayer[]>()
+  const groups = new Map<number | undefined, MatchPlayer[]>()
   for (const player of players) {
-    const team = player.team ?? player.player_team
-    const key = team === undefined ? '未分队' : `队伍 ${team}`
-    const group = groups.get(key) ?? []
+    const team = player.team ?? player.player_team ?? undefined
+    const group = groups.get(team) ?? []
     group.push(player)
-    groups.set(key, group)
+    groups.set(team, group)
   }
-  for (const [team, members] of groups) {
-    lines.push(`${team}：`)
+  for (const [team, members] of [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))) {
+    const label = team === undefined ? '未分队' : `队伍 ${team}`
+    const outcome = winner === 0 || winner === 1
+      ? team === winner ? '｜胜利' : team === 0 || team === 1 ? '｜失败' : ''
+      : ''
+    lines.push('', `【${label}】${members.length} 人${outcome}`)
     for (const player of members) {
-      const hero = player.hero_id === undefined
-        ? EMPTY
+      const hero = player.hero_id == null
+        ? '未知英雄'
         : heroMap.get(player.hero_id) ?? `英雄 ${player.hero_id}`
-      lines.push([
-        `- ${safe(player.account_id ?? '未知账号')}`,
-        safe(hero),
-        `KDA ${matchPlayerKda(player)}`,
-        `净资产 ${formatNumber(player.net_worth)}`,
-      ].join('｜'))
+      const id = player.account_id
+      const name = id ? truncate(names.get(id) || '昵称暂不可用', 72) : '未知玩家'
+      const last = Array.isArray(player.stats) ? player.stats[player.stats.length - 1] : undefined
+      lines.push(
+        `${safe(name)}｜SteamID3 ${id ? safe(id) : EMPTY}`,
+        `  ${safe(hero)}｜击杀/死亡/助攻 ${matchPlayerKda(player)}｜净资产 ${formatNumber(player.net_worth ?? last?.net_worth)}`,
+      )
     }
   }
   return lines.join('\n')

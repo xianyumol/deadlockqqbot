@@ -54,6 +54,7 @@ import {
   formatRoomDetail,
   formatRoomList,
   formatUnbindSuccess,
+  matchParticipants,
   safe,
   splitMessage,
 } from './format'
@@ -234,9 +235,10 @@ export function registerCommands(
   async function execute(
     session: Session | undefined,
     callback: () => Promise<string>,
+    maxChunks?: number,
   ): Promise<string | void> {
     try {
-      const chunks = splitMessage(await callback(), config.maxMessageLength)
+      const chunks = splitMessage(await callback(), config.maxMessageLength, maxChunks)
       if (chunks.length <= 1) return chunks[0] ?? ''
       if (!session) return chunks.join('\n\n')
       for (const chunk of chunks) await session.sendQueued(chunk)
@@ -397,6 +399,7 @@ export function registerCommands(
   function executeQuery(
     session: Session | undefined,
     query: () => Promise<string | { text: string; card?: PlayerCard; badge?: Buffer }>,
+    maxChunks?: number,
   ) {
     return execute(session, async () => {
       const result = await query()
@@ -416,7 +419,7 @@ export function registerCommands(
         ctx.logger.warn('查询图片生成或发送失败，已回退到文字。%s', error instanceof Error ? error.name : 'Error')
       }
       return text
-    })
+    }, maxChunks)
   }
 
   function formatHeroStatsSection(
@@ -664,13 +667,10 @@ export function registerCommands(
     .example('help 2')
     .example('help player')
     .action(async ({ session }, command) => {
-      if (!command?.trim()) {
-        helpMenu?.open(session)
-        return execute(session, async () => formatHelpDetail())
-      }
+      if (!command?.trim()) helpMenu?.open(session)
       const category = findHelpCategory(command)
-      if (category) return execute(session, async () => formatHelpCategory(category, imageMode))
-      return execute(session, async () => formatHelpDetail(command, imageMode))
+      const text = category ? formatHelpCategory(category, imageMode) : formatHelpDetail(command, imageMode)
+      return helpMenu ? helpMenu.reply(session, text) : execute(session, async () => text)
     })
 
   ctx.command('bind [query:text]', '绑定或查看本人 Steam 账户')
@@ -834,13 +834,14 @@ export function registerCommands(
     })))
 
   ctx.command('match <matchId:string>', '查询单场比赛详情')
-    .usage('比赛 ID 必须是正整数；首次查询可能需要等待 API 返回元数据。')
+    .usage('按队伍显示玩家昵称、SteamID3、英雄和击杀/死亡/助攻。首次查询可能需要等待 API 返回数据。')
     .example('match 12345678')
     .action(async ({ session }, matchId) => executeQuery(session, async () => {
       if (!/^[1-9]\d{0,31}$/.test(matchId)) return '比赛 ID 必须是正整数。'
-      const [metadata, heroes] = await Promise.all([client.getMatchMetadata(matchId), client.getHeroes()])
-      return formatMatch(matchId, metadata, heroes)
-    }))
+      const [metadata, heroes] = await Promise.all([client.getMatchMetadata(matchId), client.getHeroes().catch(() => [])])
+      const ids = matchParticipants(metadata).flatMap(player => player.account_id ? [player.account_id] : [])
+      return formatMatch(matchId, metadata, heroes, await profileNames(ids))
+    }, Infinity))
 
   ctx.command('hero-stats [query:text]', '查询玩家常用英雄统计')
     .usage('省略玩家时查询本人绑定账户；输出按场次排序，最多显示 5 名英雄。')

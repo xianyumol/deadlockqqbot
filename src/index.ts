@@ -17,7 +17,7 @@ export * from './types'
 export function apply(ctx: Context, config: Config) {
   const censor = registerOutputCensor(ctx, config)
   registerSlashPrefixCompatibility(ctx)
-  const helpMenu = registerHelpMenu(ctx, config)
+  const helpMenu = registerHelpMenu(ctx, config, censor)
   const storage = new DeadlockStorage(ctx)
   storage.setup()
   const client = new DeadlockClient(ctx, config, { storage })

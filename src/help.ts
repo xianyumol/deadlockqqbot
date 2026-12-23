@@ -28,7 +28,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     details: [
       '省略玩家时查询本人绑定的 Steam 账户；未绑定时提示先使用 bind。',
       '展示昵称、SteamID3、当前段位、近 30 天场次、胜率和爆头率（武器强击伤害占比）。',
-      '近期比赛请使用 matches，常用英雄请使用 hero-stats；玩家支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接（https://steamcommunity.com/profiles/...）或英文引号包裹的昵称；重名时会列出候选。',
+      '支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接或英文引号包裹的昵称。重名时会列出候选。',
     ],
     examples: ['player 76561199741257120', 'player', 'player "纽约的阿紫本人"'],
     lookup: ['player'],
@@ -90,7 +90,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     title: '单场详情',
     signature: 'match 比赛ID',
     summary: '查看单场比赛概要和双方玩家',
-    details: ['显示开始时间、时长、获胜队伍，以及双方每名玩家的英雄、KDA 和净资产。'],
+    details: ['显示开始时间、时长和获胜队伍，按队伍列出每名玩家的 Steam 昵称、SteamID3、英雄、击杀/死亡/助攻与净资产。'],
     examples: ['match 12345678'],
     lookup: ['match'],
   },
@@ -395,6 +395,7 @@ interface HelpSection {
 
 export interface HelpCategory {
   title: string
+  summary: string
   aliases: string[]
   keys?: string[]
   sections?: HelpSection[]
@@ -412,11 +413,13 @@ const HIDDEN_HELP_KEYS = new Set([
 export const HELP_CATEGORIES: HelpCategory[] = [
   {
     title: '账户与绑定',
+    summary: '绑定、查看或解除 Steam 账户',
     aliases: ['账户', '绑定'],
     keys: ['bind', 'unbind'],
   },
   {
     title: '玩家段位信息和比赛查询',
+    summary: '玩家资料、单场战绩、队友和直播',
     aliases: ['玩家和比赛查询', '玩家查询', '玩家'],
     sections: [
       {
@@ -425,7 +428,11 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       },
       {
         title: '比赛与战绩',
-        keys: ['matches', 'match', 'hero-stats', 'enemies', 'mates'],
+        keys: ['matches', 'match', 'hero-stats'],
+      },
+      {
+        title: '队友与对手',
+        keys: ['mates', 'enemies'],
       },
       {
         title: '比赛直播',
@@ -435,6 +442,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '游戏数据查询',
+    summary: '排行榜、英雄构筑、对位和赛季资料',
     aliases: ['游戏数据', '数据查询'],
     sections: [
       {
@@ -453,6 +461,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '自定义约战房间',
+    summary: '创建房间、准备、开始比赛和查看房间',
     aliases: ['自定义房间', '房间', '房间创建', '房间管理', '约战房间'],
     keys: ['room-create', 'room-info', 'room-ready', 'room-unready', 'room-start', 'room-leave'],
     examples: [
@@ -465,6 +474,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '系统与帮助',
+    summary: '指令用法和 Deadlock API 状态',
     aliases: ['系统', '帮助'],
     keys: ['help', 'api-status'],
   },
@@ -527,9 +537,10 @@ function entryLine(key: string, imageMode: boolean): string | undefined {
 export function formatHelpOverview(): string {
   return [
     '【Deadlock 帮助菜单】',
-    '群聊中的指令和分类序号都要 @机器人，私聊可直接发送。指令可加 /。请回复分类序号查看对应指令：',
-    ...HELP_CATEGORIES.map((category, index) => `${index + 1}. 【${category.title}】`),
-    '回复 0 取消；也可直接输入 help 指令名 查看单条用法，例如 help player。',
+    '请回复分类序号，或用 help 2 直接打开分类。',
+    ...HELP_CATEGORIES.map((category, index) => `${index + 1}. 【${category.title}】 — ${category.summary}`),
+    '群聊请先 @机器人，私聊直接发送。',
+    'help player 查看用法 · 回复 0 关闭菜单',
   ].join('\n')
 }
 

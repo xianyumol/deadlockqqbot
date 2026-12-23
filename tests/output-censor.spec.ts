@@ -46,6 +46,19 @@ describe('出站违禁词拦截', () => {
     assert.equal(automaton.replace('加群xyz', '*'), '**xyz')
   })
 
+  it('放行 .com 的命中，保留重叠或同条消息中的其他命中', () => {
+    const handler = createBeforeSendHandler(new AhoCorasick(['.com', 'blocked.com', '违禁词']), () => {})
+    for (const [input, expected] of [
+      ['steamcommunity.com', 'steamcommunity.com'],
+      ['blocked.com', OUTPUT_CENSOR_NOTICE],
+      ['example.com 违禁词', OUTPUT_CENSOR_NOTICE],
+    ]) {
+      const session = { content: input, elements: [{ type: 'text' }] }
+      handler(session)
+      assert.equal(session.content, expected)
+    }
+  })
+
   it('before-send 只向聊天发送固定提示，并在日志记录命中词和原始消息', () => {
     const automaton = new AhoCorasick(['加群', '代练'])
     const logs: string[] = []

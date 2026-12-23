@@ -116,6 +116,7 @@ export interface MatchPlayer {
   player_deaths?: number
   player_assists?: number
   net_worth?: number
+  stats?: Array<{ kills?: number; deaths?: number; assists?: number; net_worth?: number }>
 }
 
 export interface MatchMetadata {

@@ -161,13 +161,14 @@ describe('格式化', () => {
     }, heroes)
     assert.match(output, /时长：1:01/)
     assert.match(output, /获胜队伍：队伍 1/)
-    assert.match(output, /队伍 0：/)
-    assert.match(output, /KDA 2\/1\/4/)
+    assert.match(output, /【队伍 0】1 人｜失败/)
+    assert.match(output, /昵称暂不可用｜SteamID3 1/)
+    assert.match(output, /击杀\/死亡\/助攻 2\/1\/4/)
 
     const legacy = formatMatch('99', {
       players: [{ account_id: 1, hero_id: 1, team: 0, kills: 2, deaths: 1, assists: 4 }],
     }, heroes)
-    assert.match(legacy, /KDA 2\/1\/4/)
+    assert.match(legacy, /击杀\/死亡\/助攻 2\/1\/4/)
   })
 
   it('短消息不分段，长消息按行分段并带序号', () => {

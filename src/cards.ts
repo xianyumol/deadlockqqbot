@@ -164,6 +164,66 @@ export async function renderPlayer(card: PlayerCard) {
   return canvas.encode('png')
 }
 
+export async function renderHelp(content: string) {
+  const [heading, ...lines] = content.split('\n')
+  const title = heading.replace(/^【(?:Deadlock )?(.+)】$/, '$1')
+  const measure = createCanvas(1, 1).getContext('2d')
+  const wrap = (value: string, size: number, weight: number, max: number) => {
+    measure.font = `${weight} ${size}px "Segoe UI", "${chinese}", sans-serif`
+    const parts: string[] = []
+    let line = ''
+    for (const char of value) {
+      if (line && measure.measureText(line + char).width > max) {
+        parts.push(line.trimEnd())
+        line = ''
+      }
+      line += char
+    }
+    if (line) parts.push(line.trim())
+    return parts
+  }
+  const rows = lines.filter(line => line.trim()).map(line => {
+    const category = line.match(/^(\d+)\. 【(.+)】 — (.+)$/)
+    const command = line.match(/^(\S.*?) — (.+)$/)
+    if (category || command) {
+      const number = category?.[1]
+      const primary = category?.[2] ?? command![1]
+      const description = category?.[3] ?? command![2]
+      const body = wrap(description, 24, 500, number ? 734 : 820)
+      return { type: 'entry' as const, number, primary, body, height: 76 + body.length * 32 }
+    }
+    const section = line.startsWith('· ') || /示例：$/.test(line)
+    const featured = section || line.startsWith('用法：')
+    const example = /^\s/.test(line)
+    const body = wrap(line.replace(/^· /, '').trim(), featured ? 27 : 24, featured ? 700 : 500, 827)
+    return { type: 'note' as const, section, featured, example, body, height: body.length * 35 + (featured ? 24 : 13) }
+  })
+  const height = 193 + rows.reduce((sum, row) => sum + row.height, 0)
+  const { canvas, c } = sheet(height, '指令帮助')
+  label(c, title, 50, 130, 46, paper, 900, 700)
+  let y = 175
+  for (const row of rows) {
+    if (row.type === 'entry') {
+      const x = row.number ? 144 : 78
+      box(c, 50, y, 900, row.height - 12, paper, 15)
+      if (row.number) {
+        box(c, 75, y + 20, 46, 46, ink, 10)
+        label(c, row.number, 98, y + 43, 26, gold, 40, 700, 'center')
+      }
+      label(c, row.primary, x, y + 32, 30, ink, 912 - x, 700)
+      row.body.forEach((line, index) => label(c, line, x, y + 70 + index * 32, 24, grey, 912 - x))
+    } else {
+      const size = row.featured ? 27 : 24
+      if (row.example || (row.featured && !row.section)) box(c, 50, y + 1, 900, row.height - 8, '#254741', 8)
+      row.body.forEach((line, index) => {
+        label(c, line, 66, y + 22 + index * 35, size, row.section ? gold : row.featured ? mint : paper, 865, row.featured ? 700 : 500)
+      })
+    }
+    y += row.height
+  }
+  return canvas.encode('png')
+}
+
 export async function renderQuery(content: string, badge?: Buffer) {
   const [heading, ...lines] = h.unescape(content).split('\n')
   const [, title, subtitle] = heading.match(/^【([^】]+)】(.*)$/) ?? ['', '数据查询', heading]
@@ -196,6 +256,12 @@ export async function renderQuery(content: string, badge?: Buffer) {
   box(c, 44, start, 912, height - start - 42, paper, 20)
   let y = start + 19
   for (const [i, parts] of rows.entries()) {
+    if (title === '比赛详情' && /^【(?:队伍 \d+|未分队)】\d+ 人(?:｜(?:胜利|失败))?$/.test(parts[0])) {
+      box(c, 66, y + 8, 868, 60, '#254741', 10)
+      label(c, parts[0].replace(/【([^】]+)】/, '$1 · '), 89, y + 39, 27, mint, 820, 700)
+      y += 44 * parts.length + 39
+      continue
+    }
     if (i) box(c, 79, y, 842, 1, '#d1d6c9')
     diamond(c, 89, y + 39, 5, '#b28b54')
     for (const [index, part] of parts.entries()) {

@@ -88,6 +88,11 @@ const MATCH_METADATA = {
     players: [
       { account_id: 1, hero_id: 1, team: 0, kills: 10, deaths: 2, assists: 3, net_worth: 30000 },
       { account_id: 2, hero_id: 1, team: 1, kills: 4, deaths: 6, assists: 2, net_worth: 20000 },
+      ...Array.from({ length: 9 }, (_, index) => ({
+        account_id: index + 4, hero_id: 1, team: index < 5 ? 0 : 1, kills: index, deaths: 4, assists: 8,
+      })),
+      { account_id: 13, hero_id: 99, team: 1, stats: [{ kills: 0 }, { kills: 7, deaths: 1, assists: 8 }] },
+      { account_id: 14, team: 16 },
     ],
   },
   hero_build_ids: {},
@@ -200,9 +205,10 @@ describe('Deadlock 指令', () => {
       }
       if (url.pathname === '/v1/players/steam') {
         const ids = (url.searchParams.get('account_ids') ?? '').split(',')
-        return json(response, ids.map(id => {
+        return json(response, ids.filter(id => id !== '13').map(id => {
           if (id === '2') return { account_id: 2, personaname: '空记录玩家' }
           if (id === '3') return { account_id: 3, personaname: '受保护玩家' }
+          if (Number(id) >= 4) return { account_id: Number(id), personaname: `比赛玩家${id}` }
           return {
             account_id: 1,
             personaname: '测试玩家',
@@ -396,7 +402,10 @@ describe('Deadlock 指令', () => {
         await send(...args)
         return ['card-sent']
       }
-      for (const command of ['player 1', 'rank 1', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99']) {
+      for (const command of [
+        'player 1', 'rank 1', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
+        'help', '2', 'help 3', 'help rank',
+      ]) {
         const replies = await user.receive(command)
         assert.equal(replies.length, 1, command)
         assert.ok(replies[0].startsWith('<img'), command)
@@ -406,12 +415,14 @@ describe('Deadlock 指令', () => {
         assert.equal(png.readUInt32BE(0), 0x89504e47)
         assert.equal(png.readUInt32BE(16), 1000)
       }
-      const help = (await user.receive('help 2')).join('\n')
+      await user.shouldReply('help 不存在', /未找到指令/)
+      await user.shouldReply('bind 1', /已完成绑定/)
+      fail = true
+      await user.shouldReply('help', /【Deadlock 帮助菜单】/)
+      const help = (await user.receive('2')).join('\n')
       assert.match(help, /player \[玩家\]/)
       assert.doesNotMatch(help, /\nrank \[/)
       await user.shouldReply('help rank', /用法：player/)
-      await user.shouldReply('bind 1', /已完成绑定/)
-      fail = true
       const text = (await user.receive('player')).join('\n')
       for (const part of ['测试玩家', '测试段位 2', '50.0%', '25.0%', '测试英雄', '#88', '荣誉 有 · 1 项', '同队 5 场']) {
         assert.ok(text.includes(part), part)
@@ -491,13 +502,26 @@ describe('Deadlock 指令', () => {
     assert.doesNotMatch(message, /"(account_id|hero_id|player_match_outcome)":/)
   })
 
-  it('单场详情按队伍分组展示玩家', async () => {
-    const [message] = await client.receive('match 99')
-    assert.ok(message)
+  it('单场详情按队伍展示全部 12 名参赛玩家，保留查不到昵称的行', async () => {
+    const compact = await startApp({ maxMessageLength: 180 })
+    let messages: string[]
+    try {
+      messages = await compact.mock.client('match-test').receive('match 99')
+    } finally {
+      await compact.stop()
+    }
+    const message = messages.join('\n')
     assert.match(message, /【比赛详情】#99/)
     assert.match(message, /获胜队伍：队伍 1/)
-    assert.match(message, /队伍 0：\n- 1｜测试英雄｜KDA 10\/2\/3/)
-    assert.match(message, /队伍 1：\n- 2｜测试英雄｜KDA 4\/6\/2/)
+    assert.match(message, /【队伍 0】6 人｜失败/)
+    assert.match(message, /【队伍 1】6 人｜胜利/)
+    assert.match(message, /测试玩家｜SteamID3 1\b/)
+    assert.match(message, /空记录玩家｜SteamID3 2\b/)
+    assert.match(message, /测试英雄｜击杀\/死亡\/助攻 10\/2\/3/)
+    assert.match(message, /昵称暂不可用｜SteamID3 13\b/)
+    assert.match(message, /英雄 99｜击杀\/死亡\/助攻 7\/1\/8/)
+    assert.equal((message.match(/SteamID3 \d+/g) ?? []).length, 12)
+    assert.doesNotMatch(message, /SteamID3 14\b|已截断/)
     await client.shouldReply('match invalid', /正整数/)
   })
 
