@@ -131,6 +131,13 @@ describe('Deadlock 指令', () => {
     server = createServer(async (request, response) => {
       const url = new URL(request.url!, 'http://localhost')
       const body = await readBody(request)
+      if (url.pathname === '/v2/patches') {
+        return json(response, [{
+          guid: { text: 'patch-image-test' }, source: 'steam', title: 'Test Patch',
+          pub_date: '2026-12-20T09:00:00Z', content: '<p>Fixed a bug.</p>',
+          link: 'https://store.steampowered.com/test-patch',
+        }])
+      }
       if (url.pathname.startsWith('/v1/crosshair/')) {
         const params = Object.fromEntries(url.searchParams.entries())
         crosshairRequests.push({ path: url.pathname, params })
@@ -343,6 +350,8 @@ describe('Deadlock 指令', () => {
     app.plugin(HTTP as any)
     app.plugin(plugin, {
       outputMode: 'text',
+      commandCooldownSeconds: 0,
+      commandLimitCount: 0,
       apiKey: 'not-a-real-key',
       baseUrl: `http://127.0.0.1:${port}`,
       language: 'schinese',
@@ -404,7 +413,7 @@ describe('Deadlock 指令', () => {
       }
       for (const command of [
         'player 1', 'rank 1', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
-        'help', '2', 'help 3', 'help rank',
+        'help', '2', 'help 3', 'help rank', 'patch',
       ]) {
         const replies = await user.receive(command)
         assert.equal(replies.length, 1, command)
@@ -429,10 +438,27 @@ describe('Deadlock 指令', () => {
       }
       assert.doesNotMatch(text, /<img/)
       await user.shouldReply('matches 1', /【近期比赛】/)
+      await user.shouldReply('patch', /【Deadlock 最新更新】/)
       assert.equal(matchHonors({ players: [{ account_id: 1, accolades: [] }] }, 1), '无')
       assert.equal(matchHonors({ players: [{ account_id: 2, accolades: [] }] }, 1), '未知')
     } finally {
       await cards.stop()
+    }
+  })
+
+  it('同目标冷却、独立目标和每人次数限制，管理员豁免', async () => {
+    const limited = await startApp({ commandCooldownSeconds: 15, commandLimitCount: 2, roomAdmins: ['limit-admin'] })
+    try {
+      const user = limited.mock.client('limited-user')
+      await user.shouldReply('player 1', /玩家资料/)
+      await user.shouldReply('/player 76561197960265729', /冷却/)
+      await user.shouldReply('player 2', /玩家资料/)
+      await user.shouldReply('help', /次数已达上限/)
+      await limited.mock.client('another-user').shouldReply('player 1', /玩家资料/)
+      const admin = limited.mock.client('limit-admin')
+      for (let index = 0; index < 3; index++) await admin.shouldReply('player 1', /玩家资料/)
+    } finally {
+      await limited.stop()
     }
   })
 

@@ -1,5 +1,5 @@
 import { Context, h, Session } from 'koishi'
-import { DeadlockApiError, DeadlockClient, PlayerResolution, UserInputError, errorMessage } from './api'
+import { DeadlockApiError, DeadlockClient, PlayerResolution, UserInputError, errorMessage, parseAccountId } from './api'
 import { Config } from './config'
 import {
   BUILTIN_CROSSHAIRS,
@@ -12,9 +12,11 @@ import {
   parseCrosshairSettingsInput,
 } from './crosshair'
 import { DeadlockStorage, RoomRecord } from './database'
-import { formatHelpCategory, formatHelpDetail, findHelpCategory } from './help'
+import { formatHelpCategory, formatHelpDetail, findHelpCategory, HELP_ENTRIES } from './help'
 import { HelpMenuController } from './help-menu'
 import { CensorSession, OUTPUT_CENSOR_NOTICE } from './output-censor'
+import { canRespondToCommands } from './prefix'
+import type { PatchFeed } from './patches'
 import { formatCardText, mostFrequentMate, playerCard, PlayerCard } from './player-card'
 import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
 import {
@@ -221,8 +223,60 @@ export function registerCommands(
   storage: DeadlockStorage,
   helpMenu?: HelpMenuController,
   censor?: (session: CensorSession) => void,
+  patches?: PatchFeed,
 ) {
   const imageMode = config.outputMode !== 'text'
+  const cooldownMs = (config.commandCooldownSeconds ?? 15) * 1000
+  const windowMs = (config.commandLimitWindowMinutes ?? 1) * 60000
+  const limit = config.commandLimitCount ?? 10
+  const pluginCommands = new Set(HELP_ENTRIES.map(entry => entry.key))
+  const playerCommands = new Set(['player', 'rank', 'ranks', 'matches', 'hero-stats', 'enemies', 'mates', 'bind'])
+  const commandUsage = new Map<string, { calls: number[]; cooldowns: Map<string, number> }>()
+
+  function pruneUsage(usage: { calls: number[]; cooldowns: Map<string, number> }, now: number) {
+    usage.calls = usage.calls.filter(time => now - time < windowMs)
+    for (const [key, expires] of usage.cooldowns) {
+      if (expires <= now) usage.cooldowns.delete(key)
+    }
+  }
+
+  if (limit || cooldownMs) {
+    ctx.setInterval(() => {
+      const now = Date.now()
+      for (const [user, usage] of commandUsage) {
+        pruneUsage(usage, now)
+        if (!usage.calls.length && !usage.cooldowns.size) commandUsage.delete(user)
+      }
+    }, 60_000)
+    ctx.before('command/execute', ({ command, session, args }) => {
+      if (!command || !pluginCommands.has(command.name) || !session || !canRespondToCommands(session)) return
+      const user = userContext(session)
+      if (!user || isAdmin(session)) return
+      const now = Date.now()
+      const usage = commandUsage.get(user.key) ?? { calls: [], cooldowns: new Map<string, number>() }
+      pruneUsage(usage, now)
+      const targets = (args ?? []).map(arg => {
+        if (typeof arg !== 'string') return arg
+        const text = arg.trim().toLocaleLowerCase()
+        if (!playerCommands.has(command.name)) return text
+        try {
+          return parseAccountId(text) ?? text
+        } catch {
+          return text
+        }
+      })
+      const key = JSON.stringify([command.name, targets])
+      const retryAt = usage.cooldowns.get(key)
+      const seconds = (time: number) => Math.ceil((time - now) / 1000)
+      if (retryAt && retryAt > now) return `这条指令正在冷却，请在 ${seconds(retryAt)} 秒后重试。`
+      if (limit && usage.calls.length >= limit) {
+        return `指令次数已达上限，请在 ${seconds(usage.calls[0] + windowMs)} 秒后重试。`
+      }
+      if (limit) usage.calls.push(now)
+      if (cooldownMs) usage.cooldowns.set(key, now + cooldownMs)
+      commandUsage.set(user.key, usage)
+    })
+  }
   ctx.on('command/before-execute', ({ command, session }) => {
     if (!command || !/^room-(create|info|ready|unready|start|leave)$/.test(command.name)) return
     logRoom(ctx, '收到指令', {
@@ -672,6 +726,13 @@ export function registerCommands(
       const text = category ? formatHelpCategory(category, imageMode) : formatHelpDetail(command, imageMode)
       return helpMenu ? helpMenu.reply(session, text) : execute(session, async () => text)
     })
+
+  if (patches) ctx.command('patch [page:posint]', '查看最新 Deadlock 更新日志')
+    .alias('patches')
+    .usage('先检查是否有新公告。更新日志默认显示第 1 页，后续可使用 patch 2 查看。')
+    .example('patch')
+    .example('patch 2')
+    .action(({ session }, page = 1) => executeQuery(session, () => patches.query(page), Infinity))
 
   ctx.command('bind [query:text]', '绑定或查看本人 Steam 账户')
     .usage('不带参数查看当前绑定和用户标识；带参数支持 SteamID3、SteamID64、[U:1:账号ID] 或昵称。')

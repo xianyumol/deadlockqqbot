@@ -21,6 +21,15 @@ export const HELP_ENTRIES: HelpEntry[] = [
     lookup: ['help'],
   },
   {
+    key: 'patch',
+    title: '最新更新',
+    signature: 'patch [页码]',
+    summary: '查看最新 Deadlock 更新日志和中文翻译',
+    details: ['先检查 Deadlock API 是否有新公告。内容未变化时复用本地译文。较长的日志可以翻页。'],
+    examples: ['patch', 'patch 2'],
+    lookup: ['patch', 'patches'],
+  },
+  {
     key: 'player',
     title: '玩家查询',
     signature: 'player [玩家]',
@@ -442,7 +451,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '游戏数据查询',
-    summary: '排行榜、英雄构筑、对位和赛季资料',
+    summary: '更新补丁、排行榜、英雄构筑和赛季资料',
     aliases: ['游戏数据', '数据查询'],
     sections: [
       {
@@ -455,7 +464,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       },
       {
         title: '游戏基础资料',
-        keys: ['accolade', 'npc', 'seasons'],
+        keys: ['patch', 'accolade', 'npc', 'seasons'],
       },
     ],
   },

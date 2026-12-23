@@ -4,6 +4,10 @@ export interface Config {
   apiKey?: string
   outputMode?: 'image' | 'text'
   uapiKey?: string
+  autoAcceptFriends?: boolean
+  autoAcceptGroupInvites?: boolean
+  patchPollMinutes?: number
+  patchPushTargets?: string[]
   baseUrl: string
   language: string
   timeout: number
@@ -12,6 +16,9 @@ export interface Config {
   assetCacheTtl: number
   maxMessageLength: number
   roomAdmins?: string[]
+  commandCooldownSeconds?: number
+  commandLimitWindowMinutes?: number
+  commandLimitCount?: number
   roomCreateCooldown?: number
   roomMaxActive?: number
   crosshairWeeklyLimit?: number
@@ -29,7 +36,11 @@ export const Config: Schema<Config> = Schema.object({
     Schema.const('image').description('图片优先，失败时自动回复文字'),
     Schema.const('text').description('文字模式'),
   ]).role('radio').description('查询结果显示方式').default('image'),
-  uapiKey: Schema.string().role('secret').description('UApi 平台 API Key，用于获取 Steam 头像。填写密钥本身，无需 Bearer 前缀。').default(''),
+  uapiKey: Schema.string().role('secret').description('UApi 平台 API Key，用于 Steam 头像和补丁翻译。填写密钥本身，无需 Bearer 前缀。').default(''),
+  autoAcceptFriends: Schema.boolean().description('自动同意所有收到的好友申请，需要适配器支持。').default(false),
+  autoAcceptGroupInvites: Schema.boolean().description('自动接受所有邀请机器人加入群组的请求，需要适配器支持。').default(false),
+  patchPollMinutes: Schema.natural().min(1).max(1440).description('后台检查 Deadlock 更新的间隔，单位分钟。').default(10),
+  patchPushTargets: Schema.array(Schema.string()).description('更新推送群，格式 平台:机器人ID:频道ID，必要时附加 :群组ID。留空关闭自动推送。').default([]),
   apiKey: Schema.string().role('secret').description('Deadlock API Key，建议使用环境变量 DEADLOCK_API_KEY。').default(''),
   baseUrl: Schema.string().role('link').description('Deadlock API 服务地址。').default('https://api.deadlock-api.com'),
   language: Schema.string().description('英雄和段位资产的语言。').default('schinese'),
@@ -38,7 +49,10 @@ export const Config: Schema<Config> = Schema.object({
   maxMatchCount: Schema.natural().min(1).max(20).description('近期比赛允许返回的最大条数。').default(10),
   assetCacheTtl: Schema.number().role('ms').min(60000).description('数据库中英雄、段位资产的有效期。').default(86400000),
   maxMessageLength: Schema.natural().min(100).max(2000).description('单条回复的最大字符数，超出时自动分段；QQ 群聊建议保持较小值。').default(400),
-  roomAdmins: Schema.array(Schema.string()).description('管理员标识列表，匹配 platform:userId 或 userId；管理员在自定义房间中无需绑定 Steam 且不受房间数量和冷却限制，同时不受准星每周调用次数限制。QQ 官方适配器通常为平台用户标识而非真实 QQ 号，可在 bind 输出中查看。').default([]),
+  roomAdmins: Schema.array(Schema.string()).description('管理员标识列表，匹配 platform:userId 或 userId。豁免指令限流、准星每周次数及自定义房间绑定、数量和冷却限制。可在 bind 输出中查看标识。').default([]),
+  commandCooldownSeconds: Schema.natural().min(0).max(3600).description('同一用户重复使用同一指令和参数的冷却秒数，0 关闭。').default(15),
+  commandLimitWindowMinutes: Schema.number().min(0.1).max(60).description('每位用户的指令限流窗口，单位分钟。').default(1),
+  commandLimitCount: Schema.natural().min(0).max(1000).description('每个窗口内每位用户最多执行的指令次数，0 关闭。').default(10),
   roomCreateCooldown: Schema.number().role('ms').min(0).description('普通用户创建自定义房间的冷却时间，毫秒；管理员不受限制。').default(300000),
   roomMaxActive: Schema.natural().min(1).max(50).description('普通用户同时可保留的有效自定义房间数量上限；管理员不受限制。').default(1),
   crosshairWeeklyLimit: Schema.natural().min(0).max(1000).description('普通用户每个自然周（周一 00:00 按北京时间重置）可调用准星转换指令的次数；管理员不受限制。').default(10),

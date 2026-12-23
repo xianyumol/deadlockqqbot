@@ -7,6 +7,8 @@ import { registerHelpMenu } from './help-menu'
 import { registerOutputCensor } from './output-censor'
 import { registerSlashPrefixCompatibility } from './prefix'
 import { registerRoomResultPoller } from './room-results'
+import { registerAutoAccept } from './auto-accept'
+import { registerPatchFeed } from './patches'
 
 export const name = 'deadlock'
 export const inject = ['http', 'database']
@@ -21,7 +23,9 @@ export function apply(ctx: Context, config: Config) {
   const storage = new DeadlockStorage(ctx)
   storage.setup()
   const client = new DeadlockClient(ctx, config, { storage })
-  registerCommands(ctx, config, client, storage, helpMenu, censor)
+  registerAutoAccept(ctx, config)
+  const patches = registerPatchFeed(ctx, config, client, storage, censor)
+  registerCommands(ctx, config, client, storage, helpMenu, censor, patches)
   registerRoomResultPoller(ctx, config, client, storage)
   ctx.on('dispose', () => client.dispose())
 }

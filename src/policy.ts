@@ -14,7 +14,7 @@ export type EndpointId =
   | 'B2' | 'B3' | 'G6' | 'G8' | 'L2' | 'M1' | 'M3' | 'R6' | 'R8'
   | 'K1' | 'K2' | 'K3' | 'K4'
   | 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'O6'
-  | 'N4' | 'N7' | 'R10' | 'R11'
+  | 'N4' | 'N7' | 'R10' | 'R11' | 'Q1'
 
 const definitions: EndpointDefinition[] = [
   { id: 'E1', method: 'GET', path: '/v1/assets/heroes', status: 'base' },
@@ -61,6 +61,7 @@ const definitions: EndpointDefinition[] = [
   { id: 'N7', method: 'GET', path: '/v1/matches/{match_id}/live/url', status: 'module' },
   { id: 'R10', method: 'GET', path: '/v1/players/{account_id}/rank/image', status: 'module' },
   { id: 'R11', method: 'GET', path: '/v1/players/rank/image', status: 'module' },
+  { id: 'Q1', method: 'GET', path: '/v2/patches', status: 'module' },
 ]
 
 export const ENDPOINTS: Readonly<Record<EndpointId, EndpointDefinition>> = definitions

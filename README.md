@@ -73,6 +73,13 @@ DEADLOCK_API_KEY=你的_Deadlock_API_Key
 | --- | --- | --- |
 | `apiKey` | 空 | Deadlock API Key；通过 `X-API-KEY` 请求头发送，建议填写以获得更高限额 |
 | `outputMode` | `image` | 图片模式优先发送数据卡片和帮助图片，选择 `text` 可切换为文字模式。绑定和房间管理提示使用文字 |
+| `commandCooldownSeconds` | 15 | 同一用户重复执行同一指令和查询目标的冷却秒数，0 关闭 |
+| `commandLimitWindowMinutes` | 1 | 每位用户的滚动次数统计窗口，单位分钟 |
+| `commandLimitCount` | 10 | 每个窗口内每位用户最多执行的指令次数，0 关闭。现有 `roomAdmins` 名单豁免这两项限制 |
+| `autoAcceptFriends` | 关闭 | 自动接受收到的好友申请，需要适配器支持请求事件和处理接口 |
+| `autoAcceptGroupInvites` | 关闭 | 自动接受邀请机器人加入群组的请求，需要适配器支持 |
+| `patchPollMinutes` | 10 | 已设置推送群时，后台检查更新的间隔 |
+| `patchPushTargets` | 空 | 更新推送目标，每行填写 `平台:机器人ID:频道ID`。需要独立群组 ID 的适配器可在末尾附加 `:群组ID` |
 | `uapiKey` | 空 | 在 Koishi 的 deadlock 插件配置中填写 UApi 平台密钥，无需加 Bearer 前缀。留空时头像显示昵称首字 |
 | `baseUrl` | `https://api.deadlock-api.com` | API 服务地址 |
 | `language` | `schinese` | 英雄、段位资产语言 |
@@ -134,6 +141,7 @@ QQ 群聊中请先 @机器人，再输入指令或帮助菜单的分类序号。
 | `ranks [玩家1,玩家2]` | 一次查询最多 5 名玩家的段位，图片模式下附带平均段位徽章。省略参数时查询本人绑定账户 |
 | `matches [-n 数量] [玩家]` | 近期比赛的胜负、英雄、KDA、时长、净资产和排位变化；省略玩家时使用绑定账户 |
 | `match 比赛ID` | 比赛概要和双方完整阵容，按队伍显示 Steam 昵称、SteamID3、英雄、击杀/死亡/助攻和净资产 |
+| `patch [页码]` | 最新 Deadlock 更新日志，默认显示第 1 页 |
 | `hero-stats [玩家]` | 场次最多的 5 名英雄及胜率、场均 KDA；省略玩家时使用绑定账户 |
 | `leaderboard [地区] [--hero 英雄名]` | 每天更新的地区或英雄排行榜前 10 名 |
 | `rank-distribution` | 各段位对局数和独立玩家数 |
@@ -314,6 +322,13 @@ room-leave
 - 准星解码设置、分享码和 PNG 图片成功生成后存入 `deadlock_crosshair` 并长期复用；普通用户每周调用次数记录在 `deadlock_crosshair_usage`。两张表不参与每日快照，也没有过期时间。
 - 自定义房间接口和直播地址上报 N4 包含专用 POST 白名单，其他写接口仍被接口策略拒绝。
 - 插件不会自动使用 `force_refetch` 或 Steam 强制刷新；429、503、504 会显示 `Retry-After`（如果 API 提供），不会在指令内长时间等待或反复重试。
+
+### 更新日志与通知
+
+- `patch` 每次先检查 Deadlock API 的 `/v2/patches`，按官方论坛和 Steam 更新源的发布时间取最新公告。内容未变时使用现有数据库中的译文，接口异常时显示缓存并提示本次检查失败。
+- 配置已有的 `uapiKey` 后通过 UApi 智能翻译生成中文。长篇公告按段翻译并分页，使用 `patch 2` 等查看后续页。翻译不可用时显示原文，失败后至少间隔 30 分钟再尝试。
+- 配置 `patchPushTargets` 才会启用后台检查。第一次只保存当前公告作为基线，之后发现更新时向配置群发送开头预览和原文链接。已成功发送的目标保存在数据库中。一次公告后的详细正文可用 `patch` 查询。
+- 查询和自动推送沿用 `outputMode`，默认图片优先，失败后用文字。好友和群邀请开关独立设置。
 
 ## 部署到本地 Koishi 开发环境
 

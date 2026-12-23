@@ -1,6 +1,6 @@
 # Deadlock 接口开放策略与数据更新规范
 
-- 版本：1.5（新增直播地址 N4/N7、段位图片 R10/R11、自定义比赛结束自动推送；允许接口 39 个）
+- 版本：1.6（增加 Q1 更新日志读取，允许接口 40 个）
 - 整理日期：2026-12-21
 - 依据：`E:\Downloads\Deadlock_API.json` 中的 130 个接口操作，以及当前需求清单
 - 适用对象：`koishi-plugin-deadlock` QQ 机器人插件
@@ -100,6 +100,7 @@
 | N7 | GET | `/v1/matches/{match_id}/live/url` | 查询比赛直播地址 | 实时数据，不做本地持久化；使用 `live-url` 查询，仅返回直播地址和大厅 ID 摘要 |
 | R10 | GET | `/v1/players/{account_id}/rank/image` | 玩家段位徽章图片 | 二进制 PNG，校验文件头与大小；仅内存缓存 5 分钟，失败时保留卡片中其他可用数据 |
 | R11 | GET | `/v1/players/rank/image` | 批量玩家平均段位徽章图片 | 二进制 PNG，`account_ids` 最多 12 名（指令最多 5 名）；仅内存缓存 5 分钟，失败时保留卡片中其他可用数据 |
+| Q1 | GET | `/v2/patches` | 官方论坛和 Steam 更新日志 | 原文与译文存入数据库，主动查询时先检查版本，配置推送群后按间隔检查 |
 
 准星模块规则：
 
@@ -124,7 +125,7 @@
 
 ### 4.4 当前实现状态
 
-- **全部允许接口已实现（共 39 个）**：E1、H1、R9、N8 基础依赖；R1 为本地库 1 小时快照；R2 用于 `ranks`；R7、S1、S2 使用数据库短期缓存；M1/M3 和 A4、A6、A9、A12、A21、A25、A26、R6、R8 使用 `deadlock_snapshot` 每日快照；B2、B3、G6、G8 使用 `deadlock_asset` 静态缓存；L2 仅内存缓存 30 秒；K1–K4 成功后永久缓存到 `deadlock_crosshair` 并执行每周额度；O1–O6 为自定义房间专用接口；N4/N7 为直播地址接口；R10/R11 为段位图片接口。
+- **全部允许接口已实现（共 40 个）**：E1、H1、R9、N8 基础依赖；R1 为本地库 1 小时快照；R2 用于 `ranks`；R7、S1、S2 使用数据库短期缓存；M1/M3 和 A4、A6、A9、A12、A21、A25、A26、R6、R8 使用 `deadlock_snapshot` 每日快照；B2、B3、G6、G8 使用 `deadlock_asset` 静态缓存；L2 仅内存缓存 30 秒；K1–K4 成功后永久缓存到 `deadlock_crosshair` 并执行每周额度；O1–O6 为自定义房间专用接口；N4/N7 为直播地址接口；R10/R11 为段位图片接口；Q1 为更新日志接口。
 - **指令映射**：`player`、`rank`、`ranks`、`bind`、`unbind`、`matches`、`match`、`hero-stats`、`leaderboard`、`rank-distribution`、`build-items`、`hero-builds`、`counters`、`lane-matchups`、`hero-rank`、`top-players`、`accolade`、`npc`、`seasons`、`api-status`、`enemies`、`mates`、`live-url`、`live-publish`、`crosshair-image`、`crosshair-decode`、`crosshair-encode`、`crosshair-preview`、`crosshair-presets`、`room-create`、`room-info`、`room-ready`、`room-unready`、`room-start`、`room-leave`、`help`。已删除 `hero` 指令及 `dl.*`/`deadlock.*` 命名。
 - **不开放**：H7 及其它未列入允许清单的接口；除 O1–O5 和 N4 外的所有 POST/PUT/DELETE。
 - 运行时代码通过 `src/policy.ts` 的编号白名单校验请求，未登记编号会被拒绝；仅 O1–O5 和 N4 允许 POST，其余允许接口为 GET。

@@ -35,11 +35,12 @@ const logger = { warn() {} }
 describe('接口策略与快照缓存', () => {
   it('白名单只包含批准接口且仅自定义房间和直播上报允许 POST', () => {
     const ids = Object.keys(ENDPOINTS).sort()
-    assert.equal(ids.length, 39)
+    assert.equal(ids.length, 40)
+    assert.equal(ENDPOINTS.Q1.path, '/v2/patches')
     assert.deepEqual(ids, [
       'A12', 'A21', 'A25', 'A26', 'A4', 'A6', 'A9', 'B2', 'B3', 'E1', 'G6', 'G8', 'H1',
       'K1', 'K2', 'K3', 'K4', 'L2', 'M1', 'M3', 'N4', 'N7', 'N8',
-      'O1', 'O2', 'O3', 'O4', 'O5', 'O6',
+      'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'Q1',
       'R1', 'R10', 'R11', 'R2', 'R6', 'R7', 'R8', 'R9', 'S1', 'S2',
     ])
     const postIds = ['N4', 'O1', 'O2', 'O3', 'O4', 'O5']
@@ -47,7 +48,7 @@ describe('接口策略与快照缓存', () => {
       assert.equal(endpoint.method, postIds.includes(endpoint.id) ? 'POST' : 'GET')
       assert.doesNotMatch(endpoint.path, /\/raw$/)
       assert.ok(!endpoint.path.includes('/sql'))
-      assert.ok(!endpoint.path.includes('/patches'))
+      assert.ok(!endpoint.path.startsWith('/v1/patches'))
       assert.ok(!endpoint.path.includes('/matches/demo'))
       assert.ok(!endpoint.path.includes('/patron'))
       assert.ok(!endpoint.path.includes('/feedback'))

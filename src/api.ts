@@ -247,6 +247,10 @@ export class DeadlockClient {
     this.cache.dispose()
   }
 
+  async getPatches(): Promise<unknown[]> {
+    return ensureArray(await this.request<unknown[]>('Q1'), '/v2/patches')
+  }
+
   private toApiError(error: unknown, path: string): DeadlockApiError {
     if (error instanceof DeadlockApiError) return error
     const response = (error as { response?: {
