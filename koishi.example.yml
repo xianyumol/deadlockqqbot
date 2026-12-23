@@ -1,0 +1,50 @@
+# 将以下插件配置合并到现有 Koishi 应用的 koishi.yml。
+# API Key 推荐使用环境变量，也可直接填写字符串，但不要提交真实凭据。
+plugins:
+  http: {}
+
+  # 默认使用 SQLite，无需安装 PostgreSQL；数据文件保存在 data/koishi.db。
+  database-sqlite:
+    path: data/koishi.db
+
+  # 如需改用 PostgreSQL，可安装 @koishijs/plugin-database-postgres，
+  # 禁用 database-sqlite 并启用下面的 database-postgres。
+  # database-postgres:
+  #   host: 127.0.0.1
+  #   port: 5432
+  #   user: postgres
+  #   password: ${{ env.POSTGRES_PASSWORD }}
+  #   database: koishi
+
+  deadlock:
+    apiKey: ${{ env.DEADLOCK_API_KEY }}
+    baseUrl: https://api.deadlock-api.com
+    language: schinese
+    timeout: 10000
+    defaultMatchCount: 5
+    maxMatchCount: 10
+    assetCacheTtl: 86400000
+    maxMessageLength: 400
+    # 管理员标识，匹配 platform:userId 或 userId；QQ 官方适配器通常为 openid，可在 bind 输出中查看。
+    # 管理员同时豁免自定义房间数量/冷却限制和准星每周调用次数限制。
+    roomAdmins: []
+    roomCreateCooldown: 300000
+    roomMaxActive: 1
+    # 自定义比赛开始后轮询对局 ID 和比赛结果的间隔（毫秒）；结束后自动在创建房间的频道 @ 创建者并输出结果。
+    roomResultPollInterval: 15000
+    crosshairWeeklyLimit: 10
+    # 出站违禁词检测总开关；设为 false 时不加载词库，也不注册 before-send 过滤器。
+    outputCensorEnabled: true
+    # 出站违禁词词库（JSON 字符串数组），相对 Koishi 应用目录；设为空字符串可禁用。
+    # 命中时整条消息替换为拦截提示并打印同样日志，仅处理纯文本消息。
+    outputCensorWordFile: data/sensitive-words.json
+    # 命中时是否在拦截提示和日志中显示具体命中的违禁词（去重，最多显示 5 个）。
+    # 设为 false 时只显示通用提示，避免在拦截消息中再次输出违禁词。
+    outputCensorShowMatches: true
+    # 自动扫描插件自身编译代码，把代码中编写的静态文案字面量作为可信片段白名单（默认开启）。
+    # 仅当命中的违禁词完整落在可信静态片段内时才豁免，其余动态数据和用户输入仍会过滤。
+    outputCensorAutoWhitelist: true
+    # 整条消息精确匹配白名单：内容与某项完全相等时无条件放行。
+    outputCensorWhitelist: []
+    # 整条消息正则白名单：自动锚定为完整匹配并启用 s 标志，命中时无条件放行；非法表达式会被警告并忽略。
+    outputCensorWhitelistPatterns: []

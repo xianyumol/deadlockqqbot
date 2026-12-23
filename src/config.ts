@@ -1,0 +1,45 @@
+import { Schema } from 'koishi'
+
+export interface Config {
+  apiKey?: string
+  baseUrl: string
+  language: string
+  timeout: number
+  defaultMatchCount: number
+  maxMatchCount: number
+  assetCacheTtl: number
+  maxMessageLength: number
+  roomAdmins?: string[]
+  roomCreateCooldown?: number
+  roomMaxActive?: number
+  crosshairWeeklyLimit?: number
+  roomResultPollInterval?: number
+  outputCensorEnabled?: boolean
+  outputCensorWordFile?: string
+  outputCensorShowMatches?: boolean
+  outputCensorAutoWhitelist?: boolean
+  outputCensorWhitelist?: string[]
+  outputCensorWhitelistPatterns?: string[]
+}
+
+export const Config: Schema<Config> = Schema.object({
+  apiKey: Schema.string().role('secret').description('Deadlock API Key，建议使用环境变量 DEADLOCK_API_KEY。').default(''),
+  baseUrl: Schema.string().role('link').description('Deadlock API 服务地址。').default('https://api.deadlock-api.com'),
+  language: Schema.string().description('英雄和段位资产的语言。').default('schinese'),
+  timeout: Schema.number().role('ms').min(1000).description('单次 API 请求超时时间。').default(10000),
+  defaultMatchCount: Schema.natural().min(1).max(20).description('近期比赛默认返回条数。').default(5),
+  maxMatchCount: Schema.natural().min(1).max(20).description('近期比赛允许返回的最大条数。').default(10),
+  assetCacheTtl: Schema.number().role('ms').min(60000).description('数据库中英雄、段位资产的有效期。').default(86400000),
+  maxMessageLength: Schema.natural().min(100).max(2000).description('单条回复的最大字符数，超出时自动分段；QQ 群聊建议保持较小值。').default(400),
+  roomAdmins: Schema.array(Schema.string()).description('管理员标识列表，匹配 platform:userId 或 userId；管理员在自定义房间中无需绑定 Steam 且不受房间数量和冷却限制，同时不受准星每周调用次数限制。QQ 官方适配器通常为平台用户标识而非真实 QQ 号，可在 bind 输出中查看。').default([]),
+  roomCreateCooldown: Schema.number().role('ms').min(0).description('普通用户创建自定义房间的冷却时间，毫秒；管理员不受限制。').default(300000),
+  roomMaxActive: Schema.natural().min(1).max(50).description('普通用户同时可保留的有效自定义房间数量上限；管理员不受限制。').default(1),
+  crosshairWeeklyLimit: Schema.natural().min(0).max(1000).description('普通用户每个自然周（周一 00:00 按北京时间重置）可调用准星转换指令的次数；管理员不受限制。').default(10),
+  roomResultPollInterval: Schema.number().role('ms').min(100).max(600000).description('自定义比赛开始后轮询对局 ID 和比赛结果的时间间隔，毫秒。').default(15000),
+  outputCensorEnabled: Schema.boolean().description('是否启用出站违禁词检测；设为 false 时不加载词库，也不注册 before-send 过滤器。').default(true),
+  outputCensorWordFile: Schema.string().description('出站违禁词词库 JSON 文件路径，相对 Koishi 应用目录；设为空字符串可禁用。').default('data/sensitive-words.json'),
+  outputCensorShowMatches: Schema.boolean().description('命中违禁词时是否在拦截提示和控制台日志中显示具体命中的违禁词（去重，最多显示 5 个）；设为 false 时只显示通用提示，避免在拦截消息中再次输出违禁词。').default(true),
+  outputCensorAutoWhitelist: Schema.boolean().description('是否自动扫描插件自身编译代码，把代码中编写的静态文案字面量加入可信片段白名单；仅当命中的违禁词完整落在可信静态片段内时豁免，其余动态和用户输入内容仍会过滤。').default(true),
+  outputCensorWhitelist: Schema.array(Schema.string()).description('出站违禁词精确白名单：整条纯文本消息与列表项完全相等时无条件放行，不区分内容来源。默认空；不要填写可能被用户原样复述的内容。').default([]),
+  outputCensorWhitelistPatterns: Schema.array(Schema.string()).description('出站违禁词正则白名单：对整条纯文本消息做完整匹配（自动锚定 ^(?:...)$ 并启用 s 标志），命中时无条件放行；非法表达式启动时警告并忽略。').default([]),
+})

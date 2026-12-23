@@ -1,0 +1,27 @@
+import { Context } from 'koishi'
+import { DeadlockClient } from './api'
+import { Config } from './config'
+import { DeadlockStorage } from './database'
+import { registerCommands } from './commands'
+import { registerHelpMenu } from './help-menu'
+import { registerOutputCensor } from './output-censor'
+import { registerSlashPrefixCompatibility } from './prefix'
+import { registerRoomResultPoller } from './room-results'
+
+export const name = 'deadlock'
+export const inject = ['http', 'database']
+
+export { Config } from './config'
+export * from './types'
+
+export function apply(ctx: Context, config: Config) {
+  registerOutputCensor(ctx, config)
+  registerSlashPrefixCompatibility(ctx)
+  const helpMenu = registerHelpMenu(ctx, config)
+  const storage = new DeadlockStorage(ctx)
+  storage.setup()
+  const client = new DeadlockClient(ctx, config, { storage })
+  registerCommands(ctx, config, client, storage, helpMenu)
+  registerRoomResultPoller(ctx, config, client, storage)
+  ctx.on('dispose', () => client.dispose())
+}

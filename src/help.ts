@@ -1,0 +1,582 @@
+import { safe } from './format'
+
+export interface HelpEntry {
+  key: string
+  title: string
+  signature: string
+  summary: string
+  details: string[]
+  examples: string[]
+  lookup: string[]
+}
+
+export const HELP_ENTRIES: HelpEntry[] = [
+  {
+    key: 'help',
+    title: '指令帮助',
+    signature: 'help [指令]',
+    summary: '查看全部指令或单条指令用法',
+    details: ['不带参数列出全部指令；带指令名查看该指令的用法和示例，例如 help player。'],
+    examples: ['help', 'help player'],
+    lookup: ['help'],
+  },
+  {
+    key: 'player',
+    title: '玩家查询',
+    signature: 'player [玩家]',
+    summary: '段位图片、段位、胜率和爆头率',
+    details: [
+      '省略玩家时查询本人绑定的 Steam 账户；未绑定时提示先使用 bind。',
+      '展示昵称、SteamID3、Steam 链接、当前段位图片、近 30 天场次、胜率和爆头率（武器-强击伤害百分比）；不再附带近期比赛和常用英雄。',
+      '近期比赛请使用 matches，常用英雄请使用 hero-stats；玩家支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接（https://steamcommunity.com/profiles/...）或英文引号包裹的昵称；重名时会列出候选。',
+    ],
+    examples: ['player 22202', 'player', 'player "玩家昵称"'],
+    lookup: ['player'],
+  },
+  {
+    key: 'rank',
+    title: '段位查询',
+    signature: 'rank [玩家]',
+    summary: '段位图片、当前段位、胜率、爆头率、最近排位和常用英雄',
+    details: [
+      '省略玩家时查询本人绑定账户；展示 Steam 链接、段位徽章图片、当前段位、胜率、爆头率（武器-强击伤害百分比）、最近一场排位和排位变化。',
+      '自动附带常用英雄统计（同 hero-stats）；图片不可用或统计失败时仍输出文字摘要。',
+    ],
+    examples: ['rank 22202', 'rank'],
+    lookup: ['rank'],
+  },
+  {
+    key: 'ranks',
+    title: '批量段位',
+    signature: 'ranks [玩家1,玩家2]',
+    summary: '一次查询最多 5 名玩家的段位并附带平均段位图片',
+    details: ['用逗号分隔多个玩家，最多 5 个；省略参数时查询本人绑定账户；未定级、账号受保护或未找到会分别标注；图片不可用时仍输出文字摘要。'],
+    examples: ['ranks 22202,22203', 'ranks'],
+    lookup: ['ranks'],
+  },
+  {
+    key: 'bind',
+    title: '账户绑定',
+    signature: 'bind [玩家]',
+    summary: '绑定或查看本人 Steam 账户',
+    details: [
+      '不带参数查看当前绑定和用户标识；用户标识可用于配置房间管理员白名单。',
+      '带参数支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接（https://steamcommunity.com/profiles/...）或昵称，重名时列出候选且不保存。',
+      '绑定后 player、rank、ranks、matches、hero-stats、enemies、mates 可省略玩家参数。',
+    ],
+    examples: ['bind 22202', 'bind'],
+    lookup: ['bind', '绑定'],
+  },
+  {
+    key: 'unbind',
+    title: '解除绑定',
+    signature: 'unbind',
+    summary: '解除当前 Steam 账户绑定',
+    details: ['解除后，未指定玩家的查询将无法使用默认绑定账户；仍可直接填写玩家参数查询。'],
+    examples: ['unbind'],
+    lookup: ['unbind', '解绑'],
+  },
+  {
+    key: 'matches',
+    title: '近期比赛',
+    signature: 'matches [-n 数量] [玩家]',
+    summary: '查看最近若干场比赛',
+    details: ['省略玩家时查询本人绑定账户；默认显示最近 5 场，-n 需写在玩家参数前；每场显示胜负、英雄、KDA、时长、净资产和排位变化。'],
+    examples: ['matches 22202', 'matches -n 3 22202'],
+    lookup: ['matches'],
+  },
+  {
+    key: 'match',
+    title: '单场详情',
+    signature: 'match 比赛ID',
+    summary: '查看单场比赛概要和双方玩家',
+    details: ['显示开始时间、时长、获胜队伍，以及双方每名玩家的英雄、KDA 和净资产。'],
+    examples: ['match 12345678'],
+    lookup: ['match'],
+  },
+  {
+    key: 'hero-stats',
+    title: '常用英雄',
+    signature: 'hero-stats [玩家]',
+    summary: '查看常用英雄统计',
+    details: ['省略玩家时查询本人绑定账户；按场次列出最常用的 5 名英雄，显示胜率、场均 KDA、最近游玩和数据更新时间。'],
+    examples: ['hero-stats 22202', 'hero-stats'],
+    lookup: ['hero-stats'],
+  },
+  {
+    key: 'leaderboard',
+    title: '排行榜',
+    signature: 'leaderboard [地区] [--hero 英雄名]',
+    summary: '查看地区或英雄排行榜',
+    details: [
+      '地区可选 Europe、Asia、NAmerica、SAmerica、Oceania，默认 Asia。',
+      '排行榜每天更新一次，并显示数据日期。',
+    ],
+    examples: ['leaderboard', 'leaderboard Asia --hero 亚伯拉姆斯'],
+    lookup: ['leaderboard'],
+  },
+  {
+    key: 'rank-distribution',
+    title: '段位分布',
+    signature: 'rank-distribution',
+    summary: '查看各段位对局和玩家分布',
+    details: ['按段位显示对局数和独立玩家数，数据每天更新一次。'],
+    examples: ['rank-distribution'],
+    lookup: ['rank-distribution'],
+  },
+  {
+    key: 'build-items',
+    title: '构筑物品',
+    signature: 'build-items [英雄名]',
+    summary: '查看英雄构筑中的常用物品',
+    details: ['可指定英雄，不指定则统计全部英雄；显示前 5 个物品及构筑出现次数。'],
+    examples: ['build-items', 'build-items 亚伯拉姆斯'],
+    lookup: ['build-items'],
+  },
+  {
+    key: 'hero-builds',
+    title: '英雄构筑',
+    signature: 'hero-builds [英雄名]',
+    summary: '查看英雄构筑表现',
+    details: ['显示场次最多的 5 套构筑，包括胜负、胜率、使用人数和数据日期。'],
+    examples: ['hero-builds', 'hero-builds 亚伯拉姆斯'],
+    lookup: ['hero-builds'],
+  },
+  {
+    key: 'counters',
+    title: '英雄对位',
+    signature: 'counters 英雄名 [--enemy 英雄名]',
+    summary: '查看英雄克制与对位数据',
+    details: ['必须提供英雄名；显示对位场次、胜率和双方 KDA，最多 5 条。'],
+    examples: ['counters 亚伯拉姆斯', 'counters --enemy 黑爪 亚伯拉姆斯'],
+    lookup: ['counters'],
+  },
+  {
+    key: 'lane-matchups',
+    title: '双人路对线',
+    signature: 'lane-matchups 我方1,我方2 --enemy 敌方1,敌方2 [--lane 分路]',
+    summary: '查看双人路对线组合数据',
+    details: ['必须明确双方各两名英雄；显示胜率、有效样本、平均经济差和数据日期。'],
+    examples: ['lane-matchups --enemy 黑爪,暗影 亚伯拉姆斯,奇点'],
+    lookup: ['lane-matchups'],
+  },
+  {
+    key: 'hero-rank',
+    title: '英雄榜单',
+    signature: 'hero-rank [指标]',
+    summary: '查看英雄指标榜单前 10 名',
+    details: ['指标可选胜率、场次、胜场、击杀、死亡、助攻、场均击杀、经济、段位、最高段位、玩家伤害；默认胜率。'],
+    examples: ['hero-rank', 'hero-rank 胜率'],
+    lookup: ['hero-rank'],
+  },
+  {
+    key: 'top-players',
+    title: '玩家榜单',
+    signature: 'top-players [指标] [--hero 英雄名]',
+    summary: '查看玩家指标榜单前 10 名',
+    details: ['指标范围与 hero-rank 相同，默认段位；可用 --hero 限定英雄。'],
+    examples: ['top-players', 'top-players --hero 亚伯拉姆斯 胜率'],
+    lookup: ['top-players'],
+  },
+  {
+    key: 'accolade',
+    title: '荣誉说明',
+    signature: 'accolade 名称或ID',
+    summary: '查询荣誉名称和说明',
+    details: ['纯数字按荣誉 ID 查询，其它文本按名称查询。'],
+    examples: ['accolade kills'],
+    lookup: ['accolade'],
+  },
+  {
+    key: 'npc',
+    title: 'NPC 资料',
+    signature: 'npc [名称]',
+    summary: '查看 NPC、野怪和首领资料',
+    details: ['不带名称时分页列出单位；带名称查看生命、移速、赏金和类型。'],
+    examples: ['npc', 'npc -p 2'],
+    lookup: ['npc'],
+  },
+  {
+    key: 'seasons',
+    title: '排位赛季',
+    signature: 'seasons',
+    summary: '查看排位赛季信息',
+    details: ['显示赛季类型、定级要求、最低胜场、允许组队人数和时间区间。'],
+    examples: ['seasons'],
+    lookup: ['seasons'],
+  },
+  {
+    key: 'api-status',
+    title: 'API 状态',
+    signature: 'api-status',
+    summary: '查看 Deadlock API 服务状态',
+    details: ['显示 ClickHouse、数据库连接池和 Redis 是否正常。'],
+    examples: ['api-status'],
+    lookup: ['api-status'],
+  },
+  {
+    key: 'enemies',
+    title: '常遇对手',
+    signature: 'enemies [玩家]',
+    summary: '查看交手次数最多的对手',
+    details: ['省略玩家时查询本人绑定账户；显示前 5 名对手的交手场次、胜场和胜率；数据每天更新一次。'],
+    examples: ['enemies 22202', 'enemies'],
+    lookup: ['enemies'],
+  },
+  {
+    key: 'mates',
+    title: '常组队队友',
+    signature: 'mates [玩家] [--party]',
+    summary: '查看同队次数最多的队友',
+    details: ['省略玩家时查询本人绑定账户；显示前 5 名队友的同队场次和胜率；--party 仅统计同队 Steam 好友。'],
+    examples: ['mates 22202', 'mates --party'],
+    lookup: ['mates'],
+  },
+  {
+    key: 'crosshair-image',
+    title: '准星图片',
+    signature: 'crosshair-image [--height 高度] [--scale 倍率] 准星码',
+    summary: '将准星分享码渲染为 PNG 图片',
+    details: [
+      '准星码支持游戏内复制的 DL.… 分享码、准星控制台命令，或内置准星编号 1-4；需要机器人具备图片发送能力。',
+      '高度可选 480-4320，默认 1080；倍率可选 1-16，默认 1；选项写在准星码前。',
+      '准星转换指令普通用户每个自然周最多调用 10 次（周一 00:00 北京时间重置），管理员不受限制；结果会缓存到本地。',
+    ],
+    examples: ['crosshair-image DL.xxxx', 'crosshair-image 1', 'crosshair-image --height 1080 --scale 4 DL.xxxx'],
+    lookup: ['crosshair-image', '准星图片'],
+  },
+  {
+    key: 'crosshair-decode',
+    title: '准星码转参数',
+    signature: 'crosshair-decode 准星码',
+    summary: '将准星分享码解码为设置参数',
+    details: [
+      '支持 DL.… 分享码、准星控制台命令或内置准星编号 1-4；输出颜色、准星点、准星臂、描边和英雄专属设置。',
+      '普通用户每个自然周最多调用 10 次，管理员不受限制；首次解码后结果缓存到本地。',
+    ],
+    examples: ['crosshair-decode DL.xxxx', 'crosshair-decode 1'],
+    lookup: ['crosshair-decode', '准星解码'],
+  },
+  {
+    key: 'crosshair-encode',
+    title: '生成准星分享码',
+    signature: 'crosshair-encode [键=值 ...]',
+    summary: '将准星设置编码为分享码',
+    details: [
+      '使用 key=value 设置项，空格、分号或逗号分隔；省略项使用游戏默认值。',
+      '可用项：dot_size、dot_opacity、dot_outline_border、dot_outline_gap、dot_outline_opacity、pip_width、pip_height、pip_gap、pip_gap_static、pip_opacity、pip_outline_border、pip_outline_gap、pip_outline_opacity、color_r、color_g、color_b、outline_color_r、outline_color_g、outline_color_b、themed。',
+      '颜色范围 0-255，不透明度范围 0-1，布尔值可用 true/false 或 开/关。',
+      '普通用户每个自然周最多调用 10 次，管理员不受限制；生成后的分享码会缓存到本地。',
+    ],
+    examples: ['crosshair-encode dot_size=4 color_r=255 color_g=0 color_b=0', 'crosshair-encode'],
+    lookup: ['crosshair-encode', '准星生成'],
+  },
+  {
+    key: 'crosshair-preview',
+    title: '准星预览',
+    signature: 'crosshair-preview [--height 高度] [--scale 倍率] [键=值 ...]',
+    summary: '将准星设置渲染为 PNG 预览图',
+    details: [
+      '设置写法与 crosshair-encode 相同；选项写在设置前；需要机器人具备图片发送能力。',
+      '普通用户每个自然周最多调用 10 次，管理员不受限制；渲染后的图片会缓存到本地。',
+    ],
+    examples: ['crosshair-preview dot_size=4 pip_gap=6', 'crosshair-preview --height 1080 --scale 4 color_r=255 color_g=0 color_b=0'],
+    lookup: ['crosshair-preview', '准星预览'],
+  },
+  {
+    key: 'crosshair-presets',
+    title: '内置准星',
+    signature: 'crosshair-presets [编号]',
+    summary: '查看内置准星列表或完整分享码',
+    details: [
+      '不带参数列出 4 个内置准星；带编号 1-4 查看完整分享码。',
+      '内置准星可直接用编号传给 crosshair-decode 和 crosshair-image，例如 crosshair-decode 1。',
+      '查看内置准星列表和分享码不消耗准星每周调用额度。',
+    ],
+    examples: ['crosshair-presets', 'crosshair-presets 1'],
+    lookup: ['crosshair-presets', '内置准星'],
+  },
+  {
+    key: 'room-create',
+    title: '创建自定义房间',
+    signature: 'room-create [--region 地区] [--mode 模式] [--min-roster 人数] [--public] [--random-lanes]',
+    summary: '创建自定义比赛房间',
+    details: [
+      '普通用户需先 bind 绑定 Steam 账户，并受房间数量上限和创建冷却限制；管理员白名单不受限制。',
+      '房间由 Deadlock API 的 Bot 账号创建，15 分钟后自动离开；房间码用于在游戏内加入。',
+      '地区支持 新加坡、香港、日本、首尔、美西、美东、欧洲、澳洲、南美或 API 英文地区值；模式支持 normal（普通，默认）或 street_brawl（街头乱斗）；最低人数 1-12；可加 --public 公开房间、--random-lanes 随机分路。',
+    ],
+    examples: [
+      'room-create',
+      'room-create --region 新加坡 --mode normal --min-roster 8',
+      'room-create --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes',
+    ],
+    lookup: ['room-create', '创建房间'],
+  },
+  {
+    key: 'room-info',
+    title: '房间信息',
+    signature: 'room-info [房间码]',
+    summary: '查看自己的自定义房间及地区、模式等参数',
+    details: [
+      '不带房间码时查看当前有效房间；管理员可同时管理多个房间，使用 room-info 房间码 选择查看。',
+      '会显示地区、模式、最低人数、是否公开、是否随机分路、有效期和对局 ID；开始后可查看比赛 ID 和结束状态。',
+    ],
+    examples: ['room-info', 'room-info ABC123'],
+    lookup: ['room-info', '房间信息'],
+  },
+  {
+    key: 'room-ready',
+    title: '房间准备',
+    signature: 'room-ready [房间码]',
+    summary: '让自定义房间 Bot 准备',
+    details: ['默认操作当前最新有效房间；带房间码可指定自己的房间。只能操作自己创建的房间。'],
+    examples: ['room-ready', 'room-ready ABC123'],
+    lookup: ['room-ready'],
+  },
+  {
+    key: 'room-unready',
+    title: '取消房间准备',
+    signature: 'room-unready [房间码]',
+    summary: '取消自定义房间 Bot 准备',
+    details: ['默认操作当前最新有效房间；带房间码可指定自己的房间。'],
+    examples: ['room-unready', 'room-unready ABC123'],
+    lookup: ['room-unready'],
+  },
+  {
+    key: 'room-start',
+    title: '开始房间比赛',
+    signature: 'room-start [房间码]',
+    summary: '开始自定义房间比赛',
+    details: ['默认操作当前最新有效房间；开始成功后尝试获取对局 ID，稍后可用 match 对局ID 查询；比赛结束后会自动在创建房间的频道输出比赛结果并 @ 创建者。'],
+    examples: ['room-start', 'room-start ABC123'],
+    lookup: ['room-start'],
+  },
+  {
+    key: 'room-leave',
+    title: '离开房间',
+    signature: 'room-leave [房间码]',
+    summary: '让房间 Bot 离开自定义房间',
+    details: ['默认操作当前最新有效房间；离开后 Bot 退出房间并关闭本地房间状态。'],
+    examples: ['room-leave', 'room-leave ABC123'],
+    lookup: ['room-leave'],
+  },
+  {
+    key: 'live-url',
+    title: '比赛直播地址',
+    signature: 'live-url [比赛ID或房间码]',
+    summary: '查询比赛的直播观看地址',
+    details: [
+      '参数可以是比赛 ID，或自己创建的自定义房间码；省略时使用自己最新开始的自定义房间。',
+      '直播地址由玩家或赛事方上报，未上报或比赛尚未直播时会提示暂无可用地址。',
+    ],
+    examples: ['live-url 12345678', 'live-url CODE1', 'live-url'],
+    lookup: ['live-url', '比赛直播', '直播地址'],
+  },
+  {
+    key: 'live-publish',
+    title: '上报直播地址',
+    signature: 'live-publish 直播地址 [比赛ID或房间码]',
+    summary: '为比赛上报直播观看地址',
+    details: [
+      '直播地址必须是 http:// 或 https:// 开头的链接。',
+      '目标可以是比赛 ID 或自己创建的自定义房间码；省略时使用自己最新开始的自定义房间，并自动查询对局 ID。',
+      '上报记录保留 1 小时，比赛仍在进行时请定期重新上报。',
+    ],
+    examples: ['live-publish https://example.com/live 12345678', 'live-publish https://example.com/live CODE1'],
+    lookup: ['live-publish', '上报直播', '直播上报'],
+  },
+]
+
+interface HelpSection {
+  title: string
+  keys: string[]
+}
+
+export interface HelpCategory {
+  title: string
+  aliases: string[]
+  keys?: string[]
+  sections?: HelpSection[]
+  examples?: string[]
+}
+
+const HIDDEN_HELP_KEYS = new Set([
+  'crosshair-presets',
+  'crosshair-decode',
+  'crosshair-image',
+  'crosshair-encode',
+  'crosshair-preview',
+])
+
+export const HELP_CATEGORIES: HelpCategory[] = [
+  {
+    title: '账户与绑定',
+    aliases: ['账户', '绑定'],
+    keys: ['bind', 'unbind'],
+  },
+  {
+    title: '玩家段位信息和比赛查询',
+    aliases: ['玩家和比赛查询', '玩家查询', '玩家'],
+    sections: [
+      {
+        title: '玩家信息',
+        keys: ['player', 'rank', 'ranks'],
+      },
+      {
+        title: '比赛与战绩',
+        keys: ['matches', 'match', 'hero-stats', 'enemies', 'mates'],
+      },
+      {
+        title: '比赛直播',
+        keys: ['live-url', 'live-publish'],
+      },
+    ],
+  },
+  {
+    title: '游戏数据查询',
+    aliases: ['游戏数据', '数据查询'],
+    sections: [
+      {
+        title: '榜单与分布',
+        keys: ['leaderboard', 'hero-rank', 'top-players', 'rank-distribution'],
+      },
+      {
+        title: '英雄构筑与对位',
+        keys: ['build-items', 'hero-builds', 'counters', 'lane-matchups'],
+      },
+      {
+        title: '游戏基础资料',
+        keys: ['accolade', 'npc', 'seasons'],
+      },
+    ],
+  },
+  {
+    title: '自定义约战房间',
+    aliases: ['自定义房间', '房间', '房间创建', '房间管理', '约战房间'],
+    keys: ['room-create', 'room-info', 'room-ready', 'room-unready', 'room-start', 'room-leave'],
+    examples: [
+      '默认创建：room-create',
+      '新加坡 8 人普通房：room-create --region 新加坡 --mode normal --min-roster 8',
+      '香港 12 人街头乱斗公开房：room-create --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes',
+      '查看房间：room-info',
+      '准备/开始/离开：room-ready / room-start / room-leave',
+    ],
+  },
+  {
+    title: '系统与帮助',
+    aliases: ['系统', '帮助'],
+    keys: ['help', 'api-status'],
+  },
+]
+
+const HELP_CATEGORY_MAP = new Map<string, string>()
+for (const category of HELP_CATEGORIES) {
+  if (category.sections) {
+    for (const section of category.sections) {
+      for (const key of section.keys) {
+        if (!HIDDEN_HELP_KEYS.has(key)) HELP_CATEGORY_MAP.set(key, `${category.title} · ${section.title}`)
+      }
+    }
+  } else {
+    for (const key of category.keys ?? []) {
+      if (!HIDDEN_HELP_KEYS.has(key)) HELP_CATEGORY_MAP.set(key, category.title)
+    }
+  }
+}
+
+function isVisibleEntry(entry: HelpEntry): boolean {
+  return !HIDDEN_HELP_KEYS.has(entry.key)
+}
+
+function normalize(value: string): string {
+  return value.trim().replace(/^\/+/, '').toLocaleLowerCase()
+}
+
+export function findHelpEntry(query: string): HelpEntry | undefined {
+  const normalized = normalize(query)
+  if (!normalized) return
+  return HELP_ENTRIES.find(entry => isVisibleEntry(entry) && entry.lookup.includes(normalized))
+}
+
+function normalizeCategory(value: string): string {
+  return value.trim().replace(/^[【\[]+|[】\]]+$/g, '').trim().toLocaleLowerCase()
+}
+
+export function findHelpCategory(query: string | undefined): HelpCategory | undefined {
+  const raw = query?.trim()
+  if (!raw) return
+  if (/^[1-9]\d*$/.test(raw)) return HELP_CATEGORIES[Number(raw) - 1]
+  const normalized = normalizeCategory(raw)
+  if (!normalized) return
+  return HELP_CATEGORIES.find(category =>
+    normalizeCategory(category.title) === normalized ||
+    category.aliases.some(alias => normalizeCategory(alias) === normalized),
+  )
+}
+
+function entryLine(key: string): string | undefined {
+  if (HIDDEN_HELP_KEYS.has(key)) return
+  const entry = HELP_ENTRIES.find(item => item.key === key)
+  if (!entry) return
+  return `${entry.signature} — ${entry.summary}`
+}
+
+export function formatHelpOverview(): string {
+  return [
+    '【Deadlock 帮助菜单】',
+    '群聊请 @机器人；指令可加 /；请回复分类序号查看对应指令：',
+    ...HELP_CATEGORIES.map((category, index) => `${index + 1}. 【${category.title}】`),
+    '回复 0 取消；也可直接输入 help 指令名 查看单条用法，例如 help player。',
+  ].join('\n')
+}
+
+export function formatHelpCategory(category: HelpCategory): string {
+  const lines = [`【${category.title}】`]
+  if (category.sections) {
+    for (const section of category.sections) {
+      lines.push(`· ${section.title}`)
+      for (const key of section.keys) {
+        const line = entryLine(key)
+        if (line) lines.push(line)
+      }
+    }
+  } else {
+    for (const key of category.keys ?? []) {
+      const line = entryLine(key)
+      if (line) lines.push(line)
+    }
+  }
+  if (category.examples?.length) {
+    lines.push('', '常用示例：', ...category.examples.map(example => `  ${example}`))
+  }
+  lines.push('输入 help 指令名 查看单条用法；输入 help 返回分类菜单。')
+  return lines.join('\n')
+}
+
+export function formatHelpDetail(query?: string): string {
+  if (!query?.trim()) return formatHelpOverview()
+  const entry = findHelpEntry(query)
+  if (!entry) {
+    const normalized = normalize(query)
+    const suggestion = HELP_ENTRIES.find(item =>
+      isVisibleEntry(item) && item.key !== 'help' && (item.key.includes(normalized) || normalized.includes(item.key)),
+    )
+    return [
+      `未找到指令“${safe(query.trim())}”。`,
+      ...(suggestion ? [`你是不是要找：help ${suggestion.key}`] : []),
+      '输入 help 查看分类菜单。',
+    ].join('\n')
+  }
+  const category = HELP_CATEGORY_MAP.get(entry.key)
+  return [
+    `【${entry.title}】`,
+    ...(category ? [`分类：${category}`] : []),
+    entry.summary,
+    `用法：${entry.signature}`,
+    ...entry.details,
+    '示例：',
+    ...entry.examples.map(example => `  ${example}`),
+    '输入 help 查看分类菜单。',
+  ].join('\n')
+}

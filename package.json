@@ -1,0 +1,45 @@
+{
+  "name": "koishi-plugin-deadlock",
+  "version": "0.1.0",
+  "description": "Koishi plugin for querying Deadlock players, heroes, matches and leaderboards",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "README.md",
+    "koishi.example.yml"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && mocha --timeout 10000 \".test-dist/tests/**/*.spec.js\"",
+    "deploy:dev": "node scripts/deploy-dev.mjs",
+    "deploy:dev:start": "node scripts/deploy-dev.mjs --start"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "koishi": "^4.18.11"
+  },
+  "devDependencies": {
+    "@koishijs/plugin-database-memory": "^3.7.0",
+    "@koishijs/plugin-http": "^0.6.3",
+    "@koishijs/plugin-mock": "^2.6.6",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.10.2",
+    "koishi": "^4.18.11",
+    "mocha": "^12.0.3",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "koishi",
+    "plugin",
+    "deadlock",
+    "qq"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "nodemailer": "^10.6.10"
+  }
+}
