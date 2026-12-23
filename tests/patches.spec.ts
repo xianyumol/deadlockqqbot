@@ -91,12 +91,16 @@ describe('Deadlock 补丁和请求处理', () => {
       handleGuildRequest: async (...args: unknown[]) => { approvals.push(['group', ...args]) },
     } } as unknown as Session
     registerAutoAccept(ctx, { autoAcceptFriends: true } as Config)
-    assert.deepEqual([...listeners.keys()], ['friend-request'])
+    assert.deepEqual([...listeners.keys()].filter(key => key !== 'ready'), ['friend-request'])
     await listeners.get('friend-request')!(session)
+    await listeners.get('friend-request')!({
+      ...session, messageId: undefined,
+      onebot: { post_type: 'request', request_type: 'friend', flag: 'onebot-flag' },
+    } as unknown as Session)
     listeners.clear()
     registerAutoAccept(ctx, { autoAcceptGroupInvites: true } as Config)
-    assert.deepEqual([...listeners.keys()], ['guild-request'])
+    assert.deepEqual([...listeners.keys()].filter(key => key !== 'ready'), ['guild-request'])
     await listeners.get('guild-request')!(session)
-    assert.deepEqual(approvals, [['friend', 'request-id', true], ['group', 'request-id', true]])
+    assert.deepEqual(approvals, [['friend', 'request-id', true], ['friend', 'onebot-flag', true], ['group', 'request-id', true]])
   })
 })
