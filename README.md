@@ -85,8 +85,8 @@ DEADLOCK_API_KEY=你的_Deadlock_API_Key
 | `roomResultPollInterval` | `15000` | 自定义比赛开始后轮询对局 ID 和比赛结果的间隔（毫秒），Schema 允许 100–600000；比赛结束后自动在创建房间的频道输出结果并 @ 创建者 |
 | `crosshairWeeklyLimit` | `10` | 普通用户每个自然周（周一 00:00 北京时间重置）可调用准星转换指令的次数；管理员白名单不受限制 |
 | `outputCensorEnabled` | `true` | 出站违禁词检测总开关；设为 `false` 时不加载词库，也不注册 `before-send` 过滤器 |
-| `outputCensorWordFile` | `data/sensitive-words.json` | 出站违禁词词库 JSON 文件路径（字符串数组），相对 Koishi 应用目录；设为空字符串可禁用。插件启动时一次性构建 Aho–Corasick 自动机，`before-send` 检测纯文本出站消息，命中时整条消息替换为拦截提示并打印同样日志，未命中放行 |
-| `outputCensorShowMatches` | `true` | 命中时是否在拦截提示和控制台日志中显示具体命中的违禁词（去重，最多显示 5 个，超出时显示“等 N 个”）；设为 `false` 时只显示通用提示 `[拦截] 命中违禁词，已阻止发送`，避免在拦截消息中再次输出违禁词 |
+| `outputCensorWordFile` | `data/sensitive-words.json` | 出站违禁词词库 JSON 文件路径（字符串数组），相对 Koishi 应用目录。设为空字符串可禁用。插件启动时构建 Aho–Corasick 自动机，纯文本消息命中时整条替换为「命中违禁词」 |
+| `outputCensorShowMatches` | `true` | 在控制台记录被拦截的原始消息和命中词条。词条去重后最多显示 5 个，超出时显示总数。设为 `false` 时，控制台只记录通用提示 |
 | `outputCensorAutoWhitelist` | `true` | 自动扫描插件自身编译代码，将代码中编写的静态文案字面量加入可信片段白名单；仅当命中的违禁词完整落在这些静态片段内时豁免，其余动态数据和用户输入仍严格过滤 |
 | `outputCensorWhitelist` | `[]` | 精确白名单：字符串数组，整条纯文本消息与某一项完全相等时无条件放行；不做包含、去空白或通配匹配 |
 | `outputCensorWhitelistPatterns` | `[]` | 正则白名单：正则表达式源码数组，对整条消息完整匹配（自动锚定 `^(?:...)$` 并启用 `s` 标志）时无条件放行；非法表达式启动时警告并忽略 |
@@ -265,7 +265,7 @@ room-leave
 - 已内置在 `deadlock` 插件中，不需要额外的插件条目；插件启动时从 `outputCensorWordFile` 指定的路径一次性加载 JSON 词库并构建 Aho–Corasick 自动机。
 - 可通过 `outputCensorEnabled: false` 关闭整个检测；设为 `false` 时不会读取词库文件，也不会注册 `before-send` 过滤器。`outputCensorWordFile` 为空字符串同样会禁用过滤。
 - 监听 `before-send`，仅处理 `typeof session.content === 'string'` 且全部元素为文本的纯文本出站消息（图片等含非文本元素的消息跳过，避免扫描 base64）。
-- 命中违禁词时，将整条消息替换为拦截提示并打印同样内容的日志；`outputCensorShowMatches` 默认 `true`，提示格式为 `[拦截] 命中违禁词：命中的词1、词2，已阻止发送`。命中词会去重，最多显示 5 个，超出时追加 `等 N 个`（例如 `[拦截] 命中违禁词：a、b、c、d、e 等 6 个，已阻止发送`）；若设为 `false`，则只显示通用提示 `[拦截] 命中违禁词，已阻止发送`，避免在拦截消息中再次输出违禁词。
+- 命中违禁词时，机器人只发送「命中违禁词」。控制台默认记录命中词条和被拦截的原始消息。将 `outputCensorShowMatches` 设为 `false` 可让控制台只记录通用提示。
 - 命中词展示不会引入额外扫描：AC 自动机原本就会通过 `findAll` 一次性返回所有命中的 `start/end/word`（白名单覆盖判断也依赖这些命中），收集、去重和拼接命中词只与命中数量相关，复杂度为 O(k)，相比消息长度 n 的单次扫描可忽略。
 - 词库不存在或格式无效时只输出简短警告并跳过过滤，不影响插件启动。
 

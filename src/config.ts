@@ -38,7 +38,7 @@ export const Config: Schema<Config> = Schema.object({
   roomResultPollInterval: Schema.number().role('ms').min(100).max(600000).description('自定义比赛开始后轮询对局 ID 和比赛结果的时间间隔，毫秒。').default(15000),
   outputCensorEnabled: Schema.boolean().description('是否启用出站违禁词检测；设为 false 时不加载词库，也不注册 before-send 过滤器。').default(true),
   outputCensorWordFile: Schema.string().description('出站违禁词词库 JSON 文件路径，相对 Koishi 应用目录；设为空字符串可禁用。').default('data/sensitive-words.json'),
-  outputCensorShowMatches: Schema.boolean().description('命中违禁词时是否在拦截提示和控制台日志中显示具体命中的违禁词（去重，最多显示 5 个）；设为 false 时只显示通用提示，避免在拦截消息中再次输出违禁词。').default(true),
+  outputCensorShowMatches: Schema.boolean().description('是否在控制台记录命中词条（去重，最多 5 个）和被拦截的原始消息。设为 false 时只记录通用提示。').default(true),
   outputCensorAutoWhitelist: Schema.boolean().description('是否自动扫描插件自身编译代码，把代码中编写的静态文案字面量加入可信片段白名单；仅当命中的违禁词完整落在可信静态片段内时豁免，其余动态和用户输入内容仍会过滤。').default(true),
   outputCensorWhitelist: Schema.array(Schema.string()).description('出站违禁词精确白名单：整条纯文本消息与列表项完全相等时无条件放行，不区分内容来源。默认空；不要填写可能被用户原样复述的内容。').default([]),
   outputCensorWhitelistPatterns: Schema.array(Schema.string()).description('出站违禁词正则白名单：对整条纯文本消息做完整匹配（自动锚定 ^(?:...)$ 并启用 s 标志），命中时无条件放行；非法表达式启动时警告并忽略。').default([]),

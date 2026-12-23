@@ -46,13 +46,13 @@ describe('出站违禁词拦截', () => {
     assert.equal(automaton.replace('加群xyz', '*'), '**xyz')
   })
 
-  it('before-send 处理器只替换纯文本命中消息并显示具体命中词', () => {
+  it('before-send 只向聊天发送固定提示，并在日志记录命中词和原始消息', () => {
     const automaton = new AhoCorasick(['加群', '代练'])
     const logs: string[] = []
     const handler = createBeforeSendHandler(automaton, message => logs.push(message))
     const hitNotice = formatOutputCensorNotice(['加群'])
     assert.equal(hitNotice, '[拦截] 命中违禁词：加群，已阻止发送')
-    assert.equal(formatOutputCensorNotice([]), OUTPUT_CENSOR_NOTICE)
+    assert.equal(formatOutputCensorNotice([]), '[拦截] 命中违禁词，已阻止发送')
     assert.equal(formatOutputCensorNotice(['a', 'b', 'a']), '[拦截] 命中违禁词：a、b，已阻止发送')
     assert.equal(
       formatOutputCensorNotice(['a', 'b', 'c', 'd', 'e', 'f']),
@@ -62,8 +62,8 @@ describe('出站违禁词拦截', () => {
     const hit = { content: '这里有加群', elements: [{ type: 'text' }] }
     assert.equal(isPlainTextMessage(hit), true)
     assert.equal(handler(hit), undefined)
-    assert.equal(hit.content, hitNotice)
-    assert.deepEqual(logs, [hitNotice])
+    assert.equal(hit.content, '命中违禁词')
+    assert.deepEqual(logs, [`${hitNotice}。原始消息："这里有加群"`])
 
     const normal = { content: '正常消息', elements: [{ type: 'text' }] }
     handler(normal)
@@ -76,7 +76,7 @@ describe('出站违禁词拦截', () => {
     const empty = { content: undefined, elements: [] }
     handler(empty)
     assert.equal(empty.content, undefined)
-    assert.deepEqual(logs, [hitNotice])
+    assert.deepEqual(logs, [`${hitNotice}。原始消息："这里有加群"`])
   })
 
   it('源码字面量提取支持转义、模板静态片段并跳过注释和正则', () => {
@@ -151,20 +151,24 @@ describe('出站违禁词拦截', () => {
     const mixed = { content: '机器人静态测试违禁词文案 加群', elements: [{ type: 'text' }] }
     handler(mixed)
     const mixedNotice = formatOutputCensorNotice(['加群'])
-    assert.equal(mixed.content, mixedNotice)
+    assert.equal(mixed.content, OUTPUT_CENSOR_NOTICE)
 
     const user = { content: '用户输入测试违禁词', elements: [{ type: 'text' }] }
     handler(user)
     const userNotice = formatOutputCensorNotice(['测试违禁词'])
-    assert.equal(user.content, userNotice)
+    assert.equal(user.content, OUTPUT_CENSOR_NOTICE)
 
     const partial = { content: '这里有测试违禁词 加群', elements: [{ type: 'text' }] }
     handler(partial)
     const partialNotice = formatOutputCensorNotice(['测试违禁词', '加群'])
-    assert.equal(partial.content, partialNotice)
+    assert.equal(partial.content, OUTPUT_CENSOR_NOTICE)
 
     assert.equal(logs.length, 3)
-    assert.deepEqual(logs, [mixedNotice, userNotice, partialNotice])
+    assert.deepEqual(logs, [
+      `${mixedNotice}。原始消息："机器人静态测试违禁词文案 加群"`,
+      `${userNotice}。原始消息："用户输入测试违禁词"`,
+      `${partialNotice}。原始消息："这里有测试违禁词 加群"`,
+    ])
 
     const playerHandler = createBeforeSendHandler(new AhoCorasick(['玩家资料']), () => {}, {
       trustedLiterals: ['【玩家资料】', '玩家'],
@@ -172,13 +176,12 @@ describe('出站违禁词拦截', () => {
     const botText = { content: '【玩家资料】', elements: [{ type: 'text' }] }
     playerHandler(botText)
     assert.equal(botText.content, '【玩家资料】')
-    const playerNotice = formatOutputCensorNotice(['玩家资料'])
     const spoofed = { content: '【玩家资料】玩家资料', elements: [{ type: 'text' }] }
     playerHandler(spoofed)
-    assert.equal(spoofed.content, playerNotice)
+    assert.equal(spoofed.content, OUTPUT_CENSOR_NOTICE)
     const partialUser = { content: '玩家资料', elements: [{ type: 'text' }] }
     playerHandler(partialUser)
-    assert.equal(partialUser.content, playerNotice)
+    assert.equal(partialUser.content, OUTPUT_CENSOR_NOTICE)
   })
 
   it('deadlock 插件启动时注册 before-send 并替换命中输出', async () => {
@@ -200,10 +203,9 @@ describe('出站违禁词拦截', () => {
       } finally {
         console.log = originalLog
       }
-      const expectedNotice = formatOutputCensorNotice(['测试违禁词'])
-      assert.equal(messages.join('\n'), expectedNotice)
-      assert.equal(messages.join('\n').includes('测试违禁词'), true)
-      assert.deepEqual(logs, [expectedNotice])
+      assert.equal(messages.join('\n'), '命中违禁词')
+      assert.equal(messages.join('\n').includes('测试违禁词'), false)
+      assert.deepEqual(logs, [`${formatOutputCensorNotice(['测试违禁词'])}。原始消息："这里有测试违禁词"`])
 
       const normal = await client.receive('normal-test')
       assert.match(normal.join('\n'), /正常回复内容/)
@@ -227,7 +229,7 @@ describe('出站违禁词拦截', () => {
       const bot = app = await startApp(wordFile)
       const client = bot.mock.client('censor-duplicate-comma-user')
       bot.$commander.command('censor-duplicate-comma-test').action(() => second)
-      assert.equal((await client.receive('censor-duplicate-comma-test')).join('\n'), formatOutputCensorNotice([second]))
+      assert.equal((await client.receive('censor-duplicate-comma-test')).join('\n'), OUTPUT_CENSOR_NOTICE)
 
       writeFileSync(wordFile, `[${JSON.stringify(first)},,42]`, 'utf8')
       assert.throws(() => loadSensitiveWords(wordFile), /^Error: 词库 JSON 格式无效/)
@@ -251,10 +253,10 @@ describe('出站违禁词拦截', () => {
       assert.match(safe.join('\n'), /【玩家资料】正常内容/)
 
       const user = await client.receive('censor-auto-test 玩家资料')
-      assert.equal(user.join('\n'), formatOutputCensorNotice(['玩家资料']))
+      assert.equal(user.join('\n'), OUTPUT_CENSOR_NOTICE)
 
       const banned = await client.receive('censor-auto-test 加群')
-      assert.equal(banned.join('\n'), formatOutputCensorNotice(['加群']))
+      assert.equal(banned.join('\n'), OUTPUT_CENSOR_NOTICE)
     } finally {
       await app.stop()
       rmSync(dir, { recursive: true, force: true })
@@ -311,13 +313,13 @@ describe('出站违禁词拦截', () => {
       assert.match(pattern.join('\n'), /公告：加群/)
 
       const blocked = await client.receive('censor-config-test 其他加群')
-      assert.equal(blocked.join('\n'), formatOutputCensorNotice(['加群']))
+      assert.equal(blocked.join('\n'), OUTPUT_CENSOR_NOTICE)
 
       const autoDisabled = disabledApp.mock.client('censor-auto-disabled-user')
       disabledApp.$commander.command('censor-auto-disabled-test', '测试关闭自动白名单')
         .action(() => '【玩家资料】')
       const disabled = await autoDisabled.receive('censor-auto-disabled-test')
-      assert.equal(disabled.join('\n'), formatOutputCensorNotice(['玩家资料']))
+      assert.equal(disabled.join('\n'), OUTPUT_CENSOR_NOTICE)
     } finally {
       await app.stop()
       await disabledApp.stop()
@@ -325,7 +327,7 @@ describe('出站违禁词拦截', () => {
     }
   })
 
-  it('outputCensorShowMatches 为 false 时只显示通用拦截提示', async () => {
+  it('outputCensorShowMatches 为 false 时控制台也只记录通用提示', async () => {
     const dir = mkdtempSync(join(process.cwd(), '.test-output-censor-generic-'))
     const wordFile = join(dir, 'synthetic-words.json')
     writeFileSync(wordFile, JSON.stringify(['加群']), 'utf8')
@@ -333,8 +335,16 @@ describe('出站违禁词拦截', () => {
     try {
       const client = app.mock.client('censor-generic-user')
       app.$commander.command('censor-generic-test', '测试通用拦截提示').action(() => '这里有加群')
-      const messages = await client.receive('censor-generic-test')
-      assert.equal(messages.join('\n'), OUTPUT_CENSOR_NOTICE)
+      const logs: string[] = []
+      const originalLog = console.log
+      console.log = (...args: unknown[]) => { logs.push(args.join(' ')) }
+      try {
+        const messages = await client.receive('censor-generic-test')
+        assert.equal(messages.join('\n'), OUTPUT_CENSOR_NOTICE)
+        assert.deepEqual(logs, ['[拦截] 命中违禁词，已阻止发送'])
+      } finally {
+        console.log = originalLog
+      }
     } finally {
       await app.stop()
       rmSync(dir, { recursive: true, force: true })

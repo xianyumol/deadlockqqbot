@@ -3,7 +3,7 @@ import { extname, isAbsolute, join, resolve } from 'node:path'
 import { Context } from 'koishi'
 import { Config } from './config'
 
-export const OUTPUT_CENSOR_NOTICE = '[拦截] 命中违禁词，已阻止发送'
+export const OUTPUT_CENSOR_NOTICE = '命中违禁词'
 export const DEFAULT_OUTPUT_CENSOR_FILE = 'data/sensitive-words.json'
 export const MAX_DISPLAYED_HIT_WORDS = 5
 
@@ -571,7 +571,7 @@ export interface OutputCensorHandlerOptions {
   patterns?: Iterable<string | RegExp>
   /** 机器人代码静态文案片段：命中的违禁词完整落入这些片段时才豁免 */
   trustedLiterals?: Iterable<string>
-  /** 是否在拦截提示和日志中显示命中的具体违禁词，默认开启 */
+  /** 是否记录命中的词条和被拦截的原始文本，默认开启 */
   showMatches?: boolean
   /** 白名单正则无效时的回调 */
   onInvalidPattern?: (pattern: string, error: unknown) => void
@@ -585,7 +585,7 @@ export function formatOutputCensorNotice(words: Iterable<string> = []): string {
     seen.add(word)
     unique.push(word)
   }
-  if (!unique.length) return OUTPUT_CENSOR_NOTICE
+  if (!unique.length) return '[拦截] 命中违禁词，已阻止发送'
   const shown = unique.slice(0, MAX_DISPLAYED_HIT_WORDS).join('、')
   const suffix = unique.length > MAX_DISPLAYED_HIT_WORDS ? ` 等 ${unique.length} 个` : ''
   return `[拦截] 命中违禁词：${shown}${suffix}，已阻止发送`
@@ -646,11 +646,9 @@ export function createBeforeSendHandler(
       hits = matches.filter(match => !isTrustedMatch(match, coverage))
       if (!hits.length) return
     }
-    const notice = showMatches
-      ? formatOutputCensorNotice(hits.map(match => match.word))
-      : OUTPUT_CENSOR_NOTICE
-    log(notice)
-    session.content = notice
+    session.content = OUTPUT_CENSOR_NOTICE
+    const logNotice = formatOutputCensorNotice(showMatches ? hits.map(match => match.word) : [])
+    log(showMatches ? `${logNotice}。原始消息：${JSON.stringify(content)}` : logNotice)
   }
 }
 
