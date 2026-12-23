@@ -531,8 +531,26 @@ export class AhoCorasick {
   }
 }
 
-export function loadSensitiveWords(filename: string): string[] {
-  const data = JSON.parse(readFileSync(filename, 'utf8')) as unknown
+export function loadSensitiveWords(filename: string, onRepair?: () => void): string[] {
+  const raw = readFileSync(filename, 'utf8')
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    // Match entire string tokens so commas inside quoted terms are preserved.
+    const repaired = raw.replace(/("(?:\\[\s\S]|[^"\\])*")(?:([ \t\r\n]*,)(?:[ \t\r\n]*,)+(?=[ \t\r\n]*")|(?:[ \t\r\n]*,)+(?=[ \t\r\n]*\][ \t\r\n]*$))?/g,
+      (_match, word: string, separator?: string) => word + (separator ?? ''),
+    )
+    const invalid = new Error('词库 JSON 格式无效，请检查引号和分隔符')
+    if (repaired === raw) throw invalid
+    try {
+      data = JSON.parse(repaired)
+    } catch {
+      throw invalid
+    }
+    if (!Array.isArray(data) || !data.every(word => typeof word === 'string')) throw invalid
+    onRepair?.()
+  }
   if (!Array.isArray(data)) throw new Error('词库必须是 JSON 字符串数组')
   return data.filter((word): word is string =>
     typeof word === 'string' && word.length > 0 && Boolean(word.trim()),
@@ -651,7 +669,9 @@ export function registerOutputCensor(
 
   let automaton: AhoCorasick
   try {
-    automaton = new AhoCorasick(loadSensitiveWords(filename))
+    automaton = new AhoCorasick(loadSensitiveWords(filename, () => {
+      ctx.logger.warn('出站违禁词词库含有多余的分隔逗号，已在内存中修正并加载')
+    }))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     ctx.logger.warn(`出站违禁词词库加载失败，已跳过输出过滤：${message}`)

@@ -16,6 +16,7 @@ import {
   extractTrustedOutputLiterals,
   formatOutputCensorNotice,
   isPlainTextMessage,
+  loadSensitiveWords,
 } from '../src/output-censor'
 
 const baseConfig: Config = {
@@ -208,6 +209,30 @@ describe('出站违禁词拦截', () => {
       assert.match(normal.join('\n'), /正常回复内容/)
     } finally {
       await app.stop()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('修复重复和末尾逗号，保留词条内的标点并启用过滤', async () => {
+    const dir = mkdtempSync(join(process.cwd(), '.test-output-censor-'))
+    const wordFile = join(dir, 'synthetic-words.json')
+    const first = '测试,"带引号",,词条'
+    const second = '第二个测试词'
+    writeFileSync(wordFile, `[${JSON.stringify(first)},,\n${JSON.stringify(second)},\n]`, 'utf8')
+    let app: Context | undefined
+    try {
+      let repaired = false
+      assert.deepEqual(loadSensitiveWords(wordFile, () => { repaired = true }), [first, second])
+      assert.equal(repaired, true)
+      const bot = app = await startApp(wordFile)
+      const client = bot.mock.client('censor-duplicate-comma-user')
+      bot.$commander.command('censor-duplicate-comma-test').action(() => second)
+      assert.equal((await client.receive('censor-duplicate-comma-test')).join('\n'), formatOutputCensorNotice([second]))
+
+      writeFileSync(wordFile, `[${JSON.stringify(first)},,42]`, 'utf8')
+      assert.throws(() => loadSensitiveWords(wordFile), /^Error: 词库 JSON 格式无效/)
+    } finally {
+      await app?.stop()
       rmSync(dir, { recursive: true, force: true })
     }
   })
