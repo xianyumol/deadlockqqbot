@@ -2,6 +2,7 @@ import { Context, Session } from 'koishi'
 import { Config } from './config'
 import { formatHelpCategory, findHelpCategory, HELP_CATEGORIES } from './help'
 import { splitMessage } from './format'
+import { canRespondToCommands } from './prefix'
 
 const HELP_MENU_TIMEOUT = 5 * 60 * 1000
 
@@ -35,6 +36,7 @@ export function registerHelpMenu(ctx: Context, config: Config): HelpMenuControll
   })
 
   ctx.before('attach', (session: Session) => {
+    if (!canRespondToCommands(session)) return
     const key = menuSessionKey(session)
     if (!key) return
     const expiresAt = pending.get(key)
@@ -53,7 +55,7 @@ export function registerHelpMenu(ctx: Context, config: Config): HelpMenuControll
     const category = findHelpCategory(content)
     if (category) {
       pending.delete(key)
-      session.response = createResponse(session, formatHelpCategory(category))
+      session.response = createResponse(session, formatHelpCategory(category, config.outputMode !== 'text'))
       return
     }
     if (/^\d+$/.test(content)) {

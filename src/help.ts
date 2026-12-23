@@ -24,34 +24,34 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'player',
     title: '玩家查询',
     signature: 'player [玩家]',
-    summary: '段位图片、段位、胜率和爆头率',
+    summary: '玩家昵称、段位、胜率和爆头率',
     details: [
       '省略玩家时查询本人绑定的 Steam 账户；未绑定时提示先使用 bind。',
-      '展示昵称、SteamID3、Steam 链接、当前段位图片、近 30 天场次、胜率和爆头率（武器-强击伤害百分比）；不再附带近期比赛和常用英雄。',
+      '展示昵称、SteamID3、当前段位、近 30 天场次、胜率和爆头率（武器强击伤害占比）。',
       '近期比赛请使用 matches，常用英雄请使用 hero-stats；玩家支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接（https://steamcommunity.com/profiles/...）或英文引号包裹的昵称；重名时会列出候选。',
     ],
-    examples: ['player 22202', 'player', 'player "玩家昵称"'],
+    examples: ['player 76561199741257120', 'player', 'player "纽约的阿紫本人"'],
     lookup: ['player'],
   },
   {
     key: 'rank',
     title: '段位查询',
     signature: 'rank [玩家]',
-    summary: '段位图片、当前段位、胜率、爆头率、最近排位和常用英雄',
+    summary: '当前段位、胜率、爆头率、最近排位和常用英雄',
     details: [
-      '省略玩家时查询本人绑定账户；展示 Steam 链接、段位徽章图片、当前段位、胜率、爆头率（武器-强击伤害百分比）、最近一场排位和排位变化。',
-      '自动附带常用英雄统计（同 hero-stats）；图片不可用或统计失败时仍输出文字摘要。',
+      '省略玩家时查询本人绑定账户。展示 Steam 链接、当前段位、胜率、爆头率、最近排位和排位变化。',
+      '自动附带常用英雄统计（同 hero-stats）。',
     ],
-    examples: ['rank 22202', 'rank'],
+    examples: ['rank 76561199741257120', 'rank'],
     lookup: ['rank'],
   },
   {
     key: 'ranks',
     title: '批量段位',
     signature: 'ranks [玩家1,玩家2]',
-    summary: '一次查询最多 5 名玩家的段位并附带平均段位图片',
+    summary: '一次查询最多 5 名玩家的段位，图片模式附带平均段位徽章',
     details: ['用逗号分隔多个玩家，最多 5 个；省略参数时查询本人绑定账户；未定级、账号受保护或未找到会分别标注；图片不可用时仍输出文字摘要。'],
-    examples: ['ranks 22202,22203', 'ranks'],
+    examples: ['ranks 76561199741257120', 'ranks'],
     lookup: ['ranks'],
   },
   {
@@ -64,7 +64,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
       '带参数支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接（https://steamcommunity.com/profiles/...）或昵称，重名时列出候选且不保存。',
       '绑定后 player、rank、ranks、matches、hero-stats、enemies、mates 可省略玩家参数。',
     ],
-    examples: ['bind 22202', 'bind'],
+    examples: ['bind 76561199741257120', 'bind'],
     lookup: ['bind', '绑定'],
   },
   {
@@ -82,7 +82,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     signature: 'matches [-n 数量] [玩家]',
     summary: '查看最近若干场比赛',
     details: ['省略玩家时查询本人绑定账户；默认显示最近 5 场，-n 需写在玩家参数前；每场显示胜负、英雄、KDA、时长、净资产和排位变化。'],
-    examples: ['matches 22202', 'matches -n 3 22202'],
+    examples: ['matches 76561199741257120', 'matches -n 3 76561199741257120'],
     lookup: ['matches'],
   },
   {
@@ -100,7 +100,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     signature: 'hero-stats [玩家]',
     summary: '查看常用英雄统计',
     details: ['省略玩家时查询本人绑定账户；按场次列出最常用的 5 名英雄，显示胜率、场均 KDA、最近游玩和数据更新时间。'],
-    examples: ['hero-stats 22202', 'hero-stats'],
+    examples: ['hero-stats 76561199741257120', 'hero-stats'],
     lookup: ['hero-stats'],
   },
   {
@@ -220,7 +220,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     signature: 'enemies [玩家]',
     summary: '查看交手次数最多的对手',
     details: ['省略玩家时查询本人绑定账户；显示前 5 名对手的交手场次、胜场和胜率；数据每天更新一次。'],
-    examples: ['enemies 22202', 'enemies'],
+    examples: ['enemies 76561199741257120', 'enemies'],
     lookup: ['enemies'],
   },
   {
@@ -229,7 +229,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     signature: 'mates [玩家] [--party]',
     summary: '查看同队次数最多的队友',
     details: ['省略玩家时查询本人绑定账户；显示前 5 名队友的同队场次和胜率；--party 仅统计同队 Steam 好友。'],
-    examples: ['mates 22202', 'mates --party'],
+    examples: ['mates 76561199741257120', 'mates --party'],
     lookup: ['mates'],
   },
   {
@@ -515,7 +515,9 @@ export function findHelpCategory(query: string | undefined): HelpCategory | unde
   )
 }
 
-function entryLine(key: string): string | undefined {
+function entryLine(key: string, imageMode: boolean): string | undefined {
+  if (imageMode && key === 'rank') return
+  if (imageMode && key === 'player') return 'player [玩家] — 玩家档案、常用英雄、最近排位荣誉和最常组队好友'
   if (HIDDEN_HELP_KEYS.has(key)) return
   const entry = HELP_ENTRIES.find(item => item.key === key)
   if (!entry) return
@@ -525,25 +527,25 @@ function entryLine(key: string): string | undefined {
 export function formatHelpOverview(): string {
   return [
     '【Deadlock 帮助菜单】',
-    '群聊请 @机器人；指令可加 /；请回复分类序号查看对应指令：',
+    '群聊中的指令和分类序号都要 @机器人，私聊可直接发送。指令可加 /。请回复分类序号查看对应指令：',
     ...HELP_CATEGORIES.map((category, index) => `${index + 1}. 【${category.title}】`),
     '回复 0 取消；也可直接输入 help 指令名 查看单条用法，例如 help player。',
   ].join('\n')
 }
 
-export function formatHelpCategory(category: HelpCategory): string {
+export function formatHelpCategory(category: HelpCategory, imageMode = false): string {
   const lines = [`【${category.title}】`]
   if (category.sections) {
     for (const section of category.sections) {
       lines.push(`· ${section.title}`)
       for (const key of section.keys) {
-        const line = entryLine(key)
+        const line = entryLine(key, imageMode)
         if (line) lines.push(line)
       }
     }
   } else {
     for (const key of category.keys ?? []) {
-      const line = entryLine(key)
+      const line = entryLine(key, imageMode)
       if (line) lines.push(line)
     }
   }
@@ -554,9 +556,9 @@ export function formatHelpCategory(category: HelpCategory): string {
   return lines.join('\n')
 }
 
-export function formatHelpDetail(query?: string): string {
+export function formatHelpDetail(query?: string, imageMode = false): string {
   if (!query?.trim()) return formatHelpOverview()
-  const entry = findHelpEntry(query)
+  const entry = findHelpEntry(imageMode && normalize(query) === 'rank' ? 'player' : query)
   if (!entry) {
     const normalized = normalize(query)
     const suggestion = HELP_ENTRIES.find(item =>
@@ -574,6 +576,9 @@ export function formatHelpDetail(query?: string): string {
     ...(category ? [`分类：${category}`] : []),
     entry.summary,
     `用法：${entry.signature}`,
+    ...(imageMode && entry.key === 'player'
+      ? ['资料卡包含 Steam 头像、段位徽章、常用英雄、最近排位及该场荣誉和最常组队好友。图片不可用时自动回复文字。']
+      : []),
     ...entry.details,
     '示例：',
     ...entry.examples.map(example => `  ${example}`),

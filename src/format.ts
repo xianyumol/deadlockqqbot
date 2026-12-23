@@ -141,7 +141,7 @@ export interface PlayerOverview {
   stats?: PlayerStatsSummary
 }
 
-function formatPercentRate(value: number): string {
+export function formatPercentRate(value: number): string {
   const percent = value <= 1 ? value * 100 : value
   return `${formatNumber(percent, 1)}%`
 }
@@ -693,7 +693,7 @@ export function formatBindingStatus(view: {
   const lines = ['【Steam 绑定】']
   if (view.userKey) lines.push(`用户标识：${safe(view.userKey)}`)
   if (view.accountId === undefined) {
-    lines.push('当前未绑定 Steam 账户。', '绑定：bind 玩家', '示例：bind 22202')
+    lines.push('当前未绑定 Steam 账户。', '绑定：bind 玩家', '示例：bind 76561199741257120')
     return lines.join('\n')
   }
   const name = view.player?.profile?.personaname

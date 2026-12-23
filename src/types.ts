@@ -103,6 +103,7 @@ export interface MatchInfo {
 }
 
 export interface MatchPlayer {
+  accolades?: Array<{ accolade_id?: number }> | null
   account_id?: number
   hero_id?: number
   player_slot?: number

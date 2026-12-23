@@ -17,6 +17,9 @@ plugins:
   #   database: koishi
 
   deadlock:
+    outputMode: image
+    # 在 Koishi 控制台填写 UApi 平台密钥，或使用下方环境变量。
+    # uapiKey: ${{ env.UAPI_KEY }}
     apiKey: ${{ env.DEADLOCK_API_KEY }}
     baseUrl: https://api.deadlock-api.com
     language: schinese

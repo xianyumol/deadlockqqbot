@@ -10,7 +10,7 @@
 1. **显式允许**：只有本规范“允许开放清单”中的接口可以开放给普通用户；其余接口一律暂不开放，需要开放时必须先修订本规范。
 2. **最小暴露**：不向用户开放原始 JSON、Protobuf、SQL、内部运维数据；除自定义房间模块的必要房间操作和直播地址上报外，不开放数据写入能力；机器人只返回经过业务整理的中文摘要。
 3. **先读本地库，再调外部 API**：时效性不强的数据存入本地 Koishi 数据库；需要刷新时由服务端调用 API 并更新快照。
-4. **指令展示不带 `/`**：帮助、文档和示例中的机器人指令一律省略开头的 `/`，例如 `help`、`help player`、`player 22202`。API 路径不在此规则内。
+4. **指令展示不带 `/`**：帮助、文档和示例中的机器人指令一律省略开头的 `/`，例如 `help`、`help player`、`player 76561199741257120`。API 路径不在此规则内。
 5. **普通用户不能触发强制刷新**：每日更新、缓存失效和人工刷新均由插件或管理员控制，不在 QQ 指令中暴露刷新参数。
 
 ## 2. 编号核对与遗留依赖
@@ -77,10 +77,10 @@
 | 优先级 | 编号 | 接口 | 用途 | 数据类别与更新策略 |
 | --- | --- | --- | --- | --- |
 | P0 | R1 | `GET /v1/players/hero-stats` | 玩家常用英雄统计 | 玩家聚合统计，本地库缓存 1 小时，失败可回退旧快照 |
-| P0 | R2 | `GET /v1/players/rank` | 批量查询玩家段位 | 动态数据，只做短时内存缓存和并发合并，不做长期存库 |
-| P0 | R7 | `GET /v1/players/{account_id}/match-history` | 玩家近期比赛 | 动态数据，短时内存缓存，不做长期存库 |
-| P0 | S1 | `GET /v1/players/steam` | 批量 Steam 资料 | 动态资料，短时内存缓存，不做长期存库 |
-| P0 | S2 | `GET /v1/players/steam-search` | 搜索玩家资料 | 搜索结果不做长期存库 |
+| P0 | R2 | `GET /v1/players/rank` | 批量查询玩家段位 | 动态数据，数据库短期缓存并合并并发请求 |
+| P0 | R7 | `GET /v1/players/{account_id}/match-history` | 玩家近期比赛 | 动态数据，数据库短期缓存 |
+| P0 | S1 | `GET /v1/players/steam` | 批量 Steam 资料 | 公开查询字段，数据库短期缓存 |
+| P0 | S2 | `GET /v1/players/steam-search` | 搜索玩家资料 | 公开查询字段，数据库短期缓存 |
 
 ### 4.3 新增模块接口（v1.3–v1.5）
 
@@ -98,8 +98,8 @@
 | O6 | GET | `/v1/matches/custom/{party_id}/match-id` | 查询自定义比赛对局 ID | 只读辅助接口；用于 `room-start`、`room-info`、直播上报和后台结果轮询 |
 | N4 | POST | `/v1/matches/live/urls` | 上报比赛直播地址 | 专用写操作；请求体为数组，只发送正整数 `match_id`、`http/https` 链接 `broadcast_url` 和可选 `lobby_id`；记录由 API 保留 1 小时 |
 | N7 | GET | `/v1/matches/{match_id}/live/url` | 查询比赛直播地址 | 实时数据，不做本地持久化；使用 `live-url` 查询，仅返回直播地址和大厅 ID 摘要 |
-| R10 | GET | `/v1/players/{account_id}/rank/image` | 玩家段位徽章图片 | 二进制 PNG，校验文件头与大小；仅内存缓存 5 分钟，失败时文字降级 |
-| R11 | GET | `/v1/players/rank/image` | 批量玩家平均段位徽章图片 | 二进制 PNG，`account_ids` 最多 12 名（指令最多 5 名）；仅内存缓存 5 分钟，失败时文字降级 |
+| R10 | GET | `/v1/players/{account_id}/rank/image` | 玩家段位徽章图片 | 二进制 PNG，校验文件头与大小；仅内存缓存 5 分钟，失败时保留卡片中其他可用数据 |
+| R11 | GET | `/v1/players/rank/image` | 批量玩家平均段位徽章图片 | 二进制 PNG，`account_ids` 最多 12 名（指令最多 5 名）；仅内存缓存 5 分钟，失败时保留卡片中其他可用数据 |
 
 准星模块规则：
 
@@ -124,7 +124,7 @@
 
 ### 4.4 当前实现状态
 
-- **全部允许接口已实现（共 39 个）**：E1、H1、R9、N8 基础依赖；R1 为本地库 1 小时快照；R2 用于 `ranks`；R7、S1、S2 使用短时内存缓存；M1/M3 和 A4、A6、A9、A12、A21、A25、A26、R6、R8 使用 `deadlock_snapshot` 每日快照；B2、B3、G6、G8 使用 `deadlock_asset` 静态缓存；L2 仅内存缓存 30 秒；K1–K4 成功后永久缓存到 `deadlock_crosshair` 并执行每周额度；O1–O6 为自定义房间专用接口；N4/N7 为直播地址接口；R10/R11 为段位图片接口。
+- **全部允许接口已实现（共 39 个）**：E1、H1、R9、N8 基础依赖；R1 为本地库 1 小时快照；R2 用于 `ranks`；R7、S1、S2 使用数据库短期缓存；M1/M3 和 A4、A6、A9、A12、A21、A25、A26、R6、R8 使用 `deadlock_snapshot` 每日快照；B2、B3、G6、G8 使用 `deadlock_asset` 静态缓存；L2 仅内存缓存 30 秒；K1–K4 成功后永久缓存到 `deadlock_crosshair` 并执行每周额度；O1–O6 为自定义房间专用接口；N4/N7 为直播地址接口；R10/R11 为段位图片接口。
 - **指令映射**：`player`、`rank`、`ranks`、`bind`、`unbind`、`matches`、`match`、`hero-stats`、`leaderboard`、`rank-distribution`、`build-items`、`hero-builds`、`counters`、`lane-matchups`、`hero-rank`、`top-players`、`accolade`、`npc`、`seasons`、`api-status`、`enemies`、`mates`、`live-url`、`live-publish`、`crosshair-image`、`crosshair-decode`、`crosshair-encode`、`crosshair-preview`、`crosshair-presets`、`room-create`、`room-info`、`room-ready`、`room-unready`、`room-start`、`room-leave`、`help`。已删除 `hero` 指令及 `dl.*`/`deadlock.*` 命名。
 - **不开放**：H7 及其它未列入允许清单的接口；除 O1–O5 和 N4 外的所有 POST/PUT/DELETE。
 - 运行时代码通过 `src/policy.ts` 的编号白名单校验请求，未登记编号会被拒绝；仅 O1–O5 和 N4 允许 POST，其余允许接口为 GET。
@@ -132,7 +132,7 @@
 
 ## 5. 指令与输出要求
 
-1. 指令展示不带 `/`：帮助标题、用法、示例、错误提示均写 `help`、`help player`、`player 22202`、`matches -n 3 22202` 这类形式，不使用 `dl.` 或 `deadlock.` 前缀。所有已注册命令（含后续新增命令）在输入时兼容开头加一个 `/`，例如 `/help` 与 `help` 等价；统一由 attach 前置解析处理，未识别的 `/xxx` 返回“未找到指令”提示。
+1. 指令展示不带 `/`：帮助标题、用法、示例、错误提示均写 `help`、`help player`、`player 76561199741257120`、`matches -n 3 76561199741257120` 这类形式，不使用 `dl.` 或 `deadlock.` 前缀。所有已注册命令（含后续新增命令）在输入时兼容开头加一个 `/`，例如 `/help` 与 `help` 等价；统一由 attach 前置解析处理，未识别的 `/xxx` 返回“未找到指令”提示。
 2. 不直接返回 API 原始响应、原始字段名、内部 ID 或枚举值；所有输出由插件格式化层生成中文业务摘要。
 3. 每条回复应有明确标题，字段精炼，空值使用统一占位符，列表类结果限制条数或分页。
 4. 缓存数据在输出中标注更新时间（如 `数据更新于 2026-12-20`），避免用户误认为是实时结果。
@@ -153,7 +153,7 @@
 | S1 静态资产 | 版本内基本不变 | B2、B3、G6、G8，以及既有 E1、H1 | Koishi 本地数据库 `deadlock_asset` | 默认 TTL 24 小时；可随客户端版本变化失效；请求时发现过期只刷新一次 |
 | S2 每日快照 | 汇总统计、榜单，时效性不强 | A4、A6、A9、A12、A21、A25、A26、M1、M3、R6、R8 | 本地数据库快照表（新增 `deadlock_snapshot`） | 每个数据键每自然日最多刷新一次；当天后续请求只读库 |
 | S3 短期快照 | 玩家聚合数据，变化较慢 | R1 | 本地数据库快照表 | TTL 1 小时；失败可回退 24 小时内旧数据 |
-| S4 动态数据 | 段位、比赛历史、Steam 资料等 | R2、R7、S1、S2、既有 R9 | 仅进程内缓存 | 内存 TTL 30–300 秒并做在途请求合并；不长期存库 |
+| S4 动态数据 | 段位、比赛历史、Steam 资料等 | R2、R7、S1、S2、既有 R9 | 本地数据库短期快照 | TTL 60–300 秒并合并在途请求；超过 7 天的记录在清理时删除 |
 | S5 不可变数据 | 完整比赛元数据 | 既有 N8 | 本地数据库 `deadlock_match` | 含玩家数据时缓存；后台结果轮询要求包含时长或获胜队伍等结束信息时才视为最终结果 |
 | S6 实时状态 | 服务健康 | L2 | 仅进程内短缓存 | 最多 30 秒，不做数据库持久化 |
 | S7 用户数据 | QQ 用户与 Steam 绑定、房间状态 | 无外部缓存 | 本地数据库 `deadlock_binding`、`deadlock_room` | 按 `platform:userId` 隔离；未开始房间 15 分钟惰性过期；已开始房间由后台轮询结果，结束后标记 `finished` 并保留记录 |
@@ -210,7 +210,7 @@
 1. `H7` 无对应接口，按 `H1` 处理；H1 保留为段位基础资产，不新增公开指令。
 2. E1、H1、R9、N8 保留为既有基础依赖；`hero` 指令已删除，E1 只用于英雄名映射。
 3. 时区固定为 **Asia/Shanghai**；每日快照采用“当天首次查询时惰性刷新”，每个数据键每自然日最多一次外部请求，失败当天不重试。
-4. 排行榜 M1/M3、A4/A6/A9/A12/A21/A25/A26/R6/R8 为本地数据库每日快照；R1 为 1 小时快照；R2、R7、S1、S2 使用短时内存缓存；L2 仅内存缓存 30 秒；B2/B3/G6/G8 使用静态资产缓存。
+4. 排行榜 M1/M3、A4/A6/A9/A12/A21/A25/A26/R6/R8 为本地数据库每日快照；R1 为 1 小时快照；R2、R7、S1、S2 使用数据库短期缓存；L2 仅内存缓存 30 秒；B2/B3/G6/G8 使用静态资产缓存。
 5. 动态缓存 TTL 采用代码常量：R2/R7/S2/R9 为 60 秒，S1 为 5 分钟，L2 为 30 秒，不新增插件配置项。
 6. 指令使用顶层短名，不保留 `dl.*` 或 `deadlock.*` 前缀；帮助与文档中的机器人指令不带 `/`。
 7. 数据库默认为 SQLite（`database-sqlite`，数据文件 `data/koishi.db`），无需 PostgreSQL；PostgreSQL 作为可选项，由独立 `database-postgres` 插件配置，官方字段为 `host`、`port`、`user`、`password`、`database`。插件只通过 `ctx.database` 访问数据库，两种数据库均支持上述七张表。

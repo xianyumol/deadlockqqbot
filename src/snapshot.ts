@@ -60,6 +60,7 @@ export class SnapshotUnavailableError extends Error {
 }
 
 export class SnapshotCache {
+  private nextQueryCleanup = 0
   private memoryStore = new Map<string, { value: unknown; expiresAt: number }>()
   private memoryPending = new Map<string, Promise<unknown>>()
   private snapshotPending = new Map<string, Promise<SnapshotResult<unknown>>>()
@@ -181,16 +182,45 @@ export class SnapshotCache {
   async memory<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
     const cached = this.memoryStore.get(key)
     if (cached && cached.expiresAt > this.now()) return cached.value as T
+    this.memoryStore.delete(key)
 
     const pending = this.memoryPending.get(key)
     if (pending) return pending as Promise<T>
 
     const promise = (async () => {
       const value = await loader()
-      this.memoryStore.set(key, { value, expiresAt: this.now() + ttlMs })
+      if (ttlMs > 0 && (!Buffer.isBuffer(value) || value.length <= 256 * 1024)) {
+        if (this.memoryStore.size >= 64) {
+          const oldest = this.memoryStore.keys().next().value
+          if (oldest !== undefined) this.memoryStore.delete(oldest)
+        }
+        this.memoryStore.set(key, { value, expiresAt: this.now() + ttlMs })
+      }
       return value
     })().finally(() => this.memoryPending.delete(key))
     this.memoryPending.set(key, promise as Promise<unknown>)
     return promise
+  }
+
+  async query<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+    const cacheKey = `query:${key}`
+    return this.memory(cacheKey, 0, async () => {
+      const now = this.now()
+      const cached = await this.readRecord(cacheKey)
+      if (this.hasData(cached) && now - cached.updatedAt.getTime() < ttlMs) return cached.data as T
+
+      const data = await loader()
+      await this.saveSuccess(cacheKey, data, new Date(this.now()))
+      if (now >= this.nextQueryCleanup) {
+        const day = 24 * 60 * 60 * 1000
+        this.nextQueryCleanup = now + day
+        try {
+          await this.storage.removeOldQuerySnapshots(new Date(now - 7 * day))
+        } catch (error) {
+          this.logger.warn(error, '清理过期查询缓存失败')
+        }
+      }
+      return data
+    })
   }
 }

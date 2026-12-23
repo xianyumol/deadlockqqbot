@@ -180,6 +180,13 @@ export class DeadlockStorage {
     return row
   }
 
+  async removeOldQuerySnapshots(before: Date) {
+    await this.ctx.database.remove('deadlock_snapshot', {
+      key: /^query:/,
+      updatedAt: { $lt: before },
+    })
+  }
+
   async saveSnapshot(key: string, data: unknown, refreshDate: string, now = new Date()) {
     await this.ctx.database.upsert('deadlock_snapshot', [{
       key,

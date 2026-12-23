@@ -15,13 +15,13 @@ export { Config } from './config'
 export * from './types'
 
 export function apply(ctx: Context, config: Config) {
-  registerOutputCensor(ctx, config)
+  const censor = registerOutputCensor(ctx, config)
   registerSlashPrefixCompatibility(ctx)
   const helpMenu = registerHelpMenu(ctx, config)
   const storage = new DeadlockStorage(ctx)
   storage.setup()
   const client = new DeadlockClient(ctx, config, { storage })
-  registerCommands(ctx, config, client, storage, helpMenu)
+  registerCommands(ctx, config, client, storage, helpMenu, censor)
   registerRoomResultPoller(ctx, config, client, storage)
   ctx.on('dispose', () => client.dispose())
 }

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { writeFileSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServer, Server } from 'node:http'
 import { AddressInfo } from 'node:net'
 import { Context, h } from '@koishijs/core'
@@ -7,6 +9,7 @@ import { HTTP } from '@koishijs/plugin-http'
 import mock from '@koishijs/plugin-mock'
 import { Config } from '../src/config'
 import * as plugin from '../src'
+import { matchHonors } from '../src/player-card'
 
 function json(response: import('node:http').ServerResponse, data: unknown) {
   response.writeHead(200, { 'content-type': 'application/json' })
@@ -249,6 +252,9 @@ describe('Deadlock 指令', () => {
           crit_shot_rate: 0.25,
         }])
       }
+      if (url.pathname === '/v1/matches/88/metadata') return json(response, {
+        match_info: { players: [{ account_id: 1, accolades: [{ accolade_id: 20 }] }] },
+      })
       if (url.pathname === '/v1/matches/99/metadata') return json(response, MATCH_METADATA)
       if (url.pathname === '/v1/leaderboard/Asia' || url.pathname === '/v1/leaderboard/Asia/1') {
         leaderboardCalls += 1
@@ -306,6 +312,9 @@ describe('Deadlock 指令', () => {
         return json(response, [{ enemy_id: 2, wins: 3, matches_played: 5 }])
       }
       if (url.pathname === '/v1/players/1/mate-stats') {
+        if (url.searchParams.get('same_party') === 'true') {
+          return json(response, [{ mate_id: 3, wins: 1, matches_played: 2 }, { mate_id: 2, wins: 3, matches_played: 5 }])
+        }
         return json(response, [{ mate_id: 2, wins: 4, matches_played: 6 }])
       }
       json(response, {})
@@ -327,6 +336,7 @@ describe('Deadlock 指令', () => {
     app.plugin(memory as any)
     app.plugin(HTTP as any)
     app.plugin(plugin, {
+      outputMode: 'text',
       apiKey: 'not-a-real-key',
       baseUrl: `http://127.0.0.1:${port}`,
       language: 'schinese',
@@ -342,7 +352,7 @@ describe('Deadlock 指令', () => {
     return app
   }
 
-  it('player 返回玩家主信息、Steam 链接、段位图片、胜率和爆头率，不显示近期比赛和常用英雄', async () => {
+  it('player 返回玩家主信息、Steam 链接、胜率和爆头率，不显示近期比赛和常用英雄', async () => {
     const messages = await client.receive('player 1')
     const playerText = messages.join('\n')
     assert.equal(messages.length, 1)
@@ -352,9 +362,67 @@ describe('Deadlock 指令', () => {
     assert.match(messages[0], /胜率：50\.0%（10 场 5 胜）/)
     assert.match(messages[0], /爆头率（武器-强击伤害百分比）：25\.0%/)
     assert.match(messages[0], /统计数据更新于 \d{4}\/\d{2}\/\d{2}/)
-    assert.match(messages[0], /<img[^>]+src="data:image\/png;base64,/)
-    assert.ok(messages[0].indexOf('<img') < messages[0].indexOf('【玩家资料】'))
+    assert.doesNotMatch(playerText, /<img/)
     assert.doesNotMatch(playerText, /最近比赛：|【最近比赛】|【常用英雄】|#98|#99|"(account_id|personaname|match_id)":/)
+  })
+
+  it('图片模式先检查昵称，拦截后只回复通用提示', async () => {
+    const wordFile = join(__dirname, `card-filter-${process.pid}.json`)
+    writeFileSync(wordFile, JSON.stringify(['测试玩家']), { flag: 'wx' })
+    try {
+      const cards = await startApp({ outputMode: 'image', outputCensorWordFile: wordFile, outputCensorAutoWhitelist: false })
+      try {
+        const user = cards.mock.client('card-filter')
+        assert.deepEqual(await user.receive('player 1'), ['命中违禁词'])
+        assert.deepEqual(await user.receive('hero-stats 1'), ['命中违禁词'])
+      } finally {
+        await cards.stop()
+      }
+    } finally {
+      unlinkSync(wordFile)
+    }
+  })
+
+  it('默认图片模式用一张 PNG 返回查询，rank 指向 player，发送失败回退到完整文字', async () => {
+    const cards = await startApp({ outputMode: undefined })
+    try {
+      const user = cards.mock.client('card-test')
+      const bot = cards.bots[0]
+      const send = bot.sendMessage.bind(bot)
+      let fail = false
+      bot.sendMessage = async (...args) => {
+        if (h.normalize(args[1])[0]?.type !== 'img') return send(...args)
+        if (fail) return []
+        await send(...args)
+        return ['card-sent']
+      }
+      for (const command of ['player 1', 'rank 1', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99']) {
+        const replies = await user.receive(command)
+        assert.equal(replies.length, 1, command)
+        assert.ok(replies[0].startsWith('<img'), command)
+        const data = replies[0].match(/base64,([a-zA-Z0-9+/=]+)/)
+        assert.ok(data)
+        const png = Buffer.from(data[1], 'base64')
+        assert.equal(png.readUInt32BE(0), 0x89504e47)
+        assert.equal(png.readUInt32BE(16), 1000)
+      }
+      const help = (await user.receive('help 2')).join('\n')
+      assert.match(help, /player \[玩家\]/)
+      assert.doesNotMatch(help, /\nrank \[/)
+      await user.shouldReply('help rank', /用法：player/)
+      await user.shouldReply('bind 1', /已完成绑定/)
+      fail = true
+      const text = (await user.receive('player')).join('\n')
+      for (const part of ['测试玩家', '测试段位 2', '50.0%', '25.0%', '测试英雄', '#88', '荣誉 有 · 1 项', '同队 5 场']) {
+        assert.ok(text.includes(part), part)
+      }
+      assert.doesNotMatch(text, /<img/)
+      await user.shouldReply('matches 1', /【近期比赛】/)
+      assert.equal(matchHonors({ players: [{ account_id: 1, accolades: [] }] }, 1), '无')
+      assert.equal(matchHonors({ players: [{ account_id: 2, accolades: [] }] }, 1), '未知')
+    } finally {
+      await cards.stop()
+    }
   })
 
   it('player 和 rank 支持 Steam 社区个人资料链接并自动转换为玩家 ID', async () => {
@@ -371,7 +439,7 @@ describe('Deadlock 指令', () => {
     assert.match(rankText, /当前段位：测试段位 2/)
   })
 
-  it('rank 和 ranks 返回段位摘要、Steam 链接、常用英雄并附带段位图片', async () => {
+  it('rank 和 ranks 返回段位摘要、Steam 链接、常用英雄，文字模式不发送图片', async () => {
     const rankMessages = await client.receive('rank 1')
     const rank = rankMessages.join('\n')
     assert.ok(rankMessages.length >= 3)
@@ -379,7 +447,7 @@ describe('Deadlock 指令', () => {
     assert.match(rankMessages[0], /当前段位：测试段位 2/)
     assert.match(rankMessages[0], /胜率：50\.0%（10 场 5 胜）/)
     assert.match(rankMessages[0], /爆头率（武器-强击伤害百分比）：25\.0%/)
-    assert.match(rankMessages[0], /<img[^>]+src="data:image\/png;base64,/)
+    assert.doesNotMatch(rankMessages[0], /<img[^>]+src="data:image\/png;base64,/)
     assert.doesNotMatch(rankMessages[0], /最近排位：|【常用英雄】/)
     assert.match(rankMessages[1], /【最近排位】[\s\S]*最近排位：#88[\s\S]*排位变化：\+12/)
     assert.match(rankMessages[2], /【常用英雄】测试玩家[\s\S]*10 场 5 胜｜胜率 50\.0%/)
@@ -391,7 +459,7 @@ describe('Deadlock 指令', () => {
     assert.match(ranks, /空记录玩家（SteamID3：2）：未定级/)
     assert.match(ranks, /受保护玩家（SteamID3：3）：暂无段位数据/)
     assert.match(ranks, /无结果：未找到玩家/)
-    assert.match(ranks, /<img[^>]+src="data:image\/png;base64,/)
+    assert.doesNotMatch(ranks, /<img[^>]+src="data:image\/png;base64,/)
     const fallback = (await client.receive('rank 3')).join('\n')
     assert.match(fallback, /【段位信息】[\s\S]*玩家：受保护玩家[\s\S]*Steam 链接：https:\/\/steamcommunity\.com\/profiles\/76561197960265731[\s\S]*胜率：暂无数据/)
     assert.doesNotMatch(fallback, /<img/)
@@ -664,6 +732,24 @@ describe('Deadlock 指令', () => {
     await client.shouldNotReply('deadlock')
     await client.shouldNotReply('hero')
     await client.shouldNotReply('dl.help')
+  })
+
+  it('群聊只响应 @ 本机器人的指令和帮助选项，私聊直接响应', async () => {
+    const group = app.mock.client('mention-user', 'mention-group')
+    const direct = app.mock.client('mention-user')
+    const self = h.at(app.bots[0].selfId).toString()
+    const other = h.at('other-user').toString()
+    for (const text of ['help', '/help', '/no-such-command', `${other} help`]) {
+      assert.deepEqual(await group.receive(text), [], text)
+    }
+    await group.shouldReply(`${self} /help`, /分类序号/)
+    assert.deepEqual(await group.receive('2'), [])
+    await group.shouldReply(`${self} 2`, /玩家段位信息和比赛查询/)
+    await group.shouldReply(`${self} help 2`, /玩家段位信息和比赛查询/)
+    await direct.shouldReply('help', /分类序号/)
+    await direct.shouldReply('2', /玩家段位信息和比赛查询/)
+    await direct.shouldReply('/help', /分类序号/)
+    await direct.shouldReply(`${other} help 2`, /玩家段位信息和比赛查询/)
   })
 
   it('斜杠前缀与无前缀调用行为一致且保持参数解析', async () => {
@@ -1004,9 +1090,10 @@ describe('Deadlock 指令', () => {
     const resultApp = await startApp({ roomResultPollInterval: 100 })
     try {
       const groupClient = resultApp.mock.client('result-owner', 'room-result-group')
-      await groupClient.shouldReply('bind 1', /已完成绑定/)
-      await groupClient.shouldReply('room-create', /房间码 CODE1/)
-      await groupClient.shouldReply('room-start', /对局 ID：555/)
+      const mention = h.at(resultApp.bots[0].selfId).toString()
+      await groupClient.shouldReply(`${mention} bind 1`, /已完成绑定/)
+      await groupClient.shouldReply(`${mention} room-create`, /房间码 CODE1/)
+      await groupClient.shouldReply(`${mention} room-start`, /对局 ID：555/)
       const stored = await resultApp.database.get('deadlock_room', { ownerKey: 'mock:result-owner' })
       assert.equal(stored.length, 1)
       assert.equal(stored[0].channelId, 'room-result-group')
@@ -1019,7 +1106,7 @@ describe('Deadlock 指令', () => {
       bot.sendMessage = (async (channelId: string, content: any, guildId?: string, options?: any) => {
         if (channelId === 'room-result-group') {
           sent.push({ channelId, content: h.normalize(content).join(''), guildId })
-          return []
+          return ['mock-result-message']
         }
         return originalSend(channelId, content, guildId, options)
       }) as any
@@ -1045,7 +1132,40 @@ describe('Deadlock 指令', () => {
       assert.equal(finishedRows[0].status, 'finished')
 
       bot.sendMessage = originalSend
-      await groupClient.shouldReply('room-info CODE1', /状态：已结束[\s\S]*对局 ID：555[\s\S]*结果已自动发送/)
+      await groupClient.shouldReply(`${mention} room-info CODE1`, /状态：已结束[\s\S]*对局 ID：555[\s\S]*结果已自动发送/)
+    } finally {
+      match555Finished = false
+      await resultApp.stop()
+    }
+  })
+
+  it('约战发送未返回消息 ID 时保留待推送状态', async () => {
+    roomSeq = 0
+    match555Finished = false
+    const resultApp = await startApp({ roomResultPollInterval: 100 })
+    try {
+      const bot = resultApp.bots[0]
+      const mention = h.at(bot.selfId).toString()
+      const group = resultApp.mock.client('unconfirmed-owner', 'unconfirmed-room-group')
+      await group.shouldReply(`${mention} bind 1`, /已完成绑定/)
+      await group.shouldReply(`${mention} room-create`, /房间码 CODE1/)
+      await group.shouldReply(`${mention} room-start`, /对局 ID：555/)
+
+      let attempted = false
+      const originalSend = bot.sendMessage.bind(bot)
+      bot.sendMessage = async (...args) => {
+        if (args[0] !== 'unconfirmed-room-group') return originalSend(...args)
+        attempted = true
+        return []
+      }
+      match555Finished = true
+      const deadline = Date.now() + 3000
+      while (!attempted && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      assert.equal(attempted, true)
+      const [room] = await resultApp.database.get('deadlock_room', { ownerKey: 'mock:unconfirmed-owner' })
+      assert.equal(room.status, 'started')
     } finally {
       match555Finished = false
       await resultApp.stop()

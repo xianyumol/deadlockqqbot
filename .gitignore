@@ -13,3 +13,4 @@ koishi.yml
 *.db-shm
 *.tgz
 /sensitive_texts/*.txt
+/data/deadlock-cache/

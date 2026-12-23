@@ -2,6 +2,8 @@ import { Schema } from 'koishi'
 
 export interface Config {
   apiKey?: string
+  outputMode?: 'image' | 'text'
+  uapiKey?: string
   baseUrl: string
   language: string
   timeout: number
@@ -23,6 +25,11 @@ export interface Config {
 }
 
 export const Config: Schema<Config> = Schema.object({
+  outputMode: Schema.union([
+    Schema.const('image').description('图片优先，失败时自动回复文字'),
+    Schema.const('text').description('文字模式'),
+  ]).role('radio').description('查询结果显示方式').default('image'),
+  uapiKey: Schema.string().role('secret').description('UApi 平台 API Key，用于获取 Steam 头像。填写密钥本身，无需 Bearer 前缀。').default(''),
   apiKey: Schema.string().role('secret').description('Deadlock API Key，建议使用环境变量 DEADLOCK_API_KEY。').default(''),
   baseUrl: Schema.string().role('link').description('Deadlock API 服务地址。').default('https://api.deadlock-api.com'),
   language: Schema.string().description('英雄和段位资产的语言。').default('schinese'),

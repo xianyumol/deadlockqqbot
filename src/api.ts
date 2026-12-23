@@ -1,4 +1,7 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, open, rename, unlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
 import { Context } from 'koishi'
 import { Config } from './config'
 import { DeadlockStorage } from './database'
@@ -49,6 +52,23 @@ const SEARCH_TTL = 60 * 1000
 const HEALTH_TTL = 30 * 1000
 const MAX_CROSSHAIR_IMAGE_BYTES = 5 * 1024 * 1024
 const RANK_IMAGE_TTL = 5 * 60 * 1000
+const AVATAR_REFRESH_MS = 30 * 24 * 60 * 60 * 1000
+const AVATAR_MEMORY_MS = 5 * 60 * 1000
+const MAX_AVATAR_BYTES = 1024 * 1024
+
+function isSteamAvatar(data: Buffer) {
+  return data.length >= 45 && data.length <= MAX_AVATAR_BYTES
+    && data.readUInt16BE(0) === 0xffd8 && data.readUInt16BE(data.length - 2) === 0xffd9
+}
+
+function publicProfile(profile: SteamProfile): SteamProfile {
+  return {
+    account_id: profile.account_id,
+    personaname: profile.personaname,
+    profileurl: profile.profileurl,
+    matches_played_last_30d: profile.matches_played_last_30d,
+  }
+}
 
 type HttpClient = Context['http']
 type Query = Record<string, string | number | boolean>
@@ -250,16 +270,27 @@ export class DeadlockClient {
 
   private async request<T>(
     id: EndpointId,
-    options: { path?: Record<string, string | number>; params?: Query; body?: unknown } = {},
+    options: { path?: Record<string, string | number>; params?: Query; body?: unknown; roomId?: string } = {},
   ): Promise<T> {
     const endpoint = resolveEndpoint(id)
     const path = buildEndpointPath(id, options.path)
+    const trace = /^O[1-6]$/.test(id) || options.roomId !== undefined
+    const startedAt = Date.now()
+    const room = roomReference(options.roomId ?? options.path?.party_id ?? options.path?.lobby_id)
+    const route = `${endpoint.method} ${endpoint.path}`
+    let result: T
     try {
-      if (endpoint.method === 'POST') return await this.http.post<T>(path, options.body ?? {})
-      return await this.http.get<T>(path, { params: options.params })
+      result = endpoint.method === 'POST'
+        ? await this.http.post<T>(path, options.body ?? {})
+        : await this.http.get<T>(path, { params: options.params })
     } catch (error) {
-      throw this.toApiError(error, `${endpoint.method} ${path}`)
+      if (trace) logRoom(this.ctx, 'API 失败', {
+        room, endpoint: id, route, elapsedMs: Date.now() - startedAt, ...roomErrorDetails(error),
+      }, 'warn')
+      throw this.toApiError(error, trace ? route : `${endpoint.method} ${path}`)
     }
+    if (trace) logRoom(this.ctx, 'API 成功', { room, endpoint: id, route, elapsedMs: Date.now() - startedAt })
+    return result
   }
 
   private async requestBinary(
@@ -400,24 +431,24 @@ export class DeadlockClient {
 
   async searchPlayers(query: string): Promise<SteamProfile[]> {
     const keyword = query.trim()
-    return this.cache.memory(`search:${keyword.toLocaleLowerCase()}`, SEARCH_TTL, async () =>
+    return this.cache.query(`search:${cacheHash(keyword.toLocaleLowerCase())}`, SEARCH_TTL, async () =>
       ensureArray(await this.request<SteamProfile[]>('S2', {
         params: {
           search_query: keyword,
           limit: 6,
           min_matches_played_last_30d: 0,
         },
-      }), '/v1/players/steam-search'),
+      }), '/v1/players/steam-search').map(publicProfile),
     )
   }
 
   async getProfiles(accountIds: number[]): Promise<SteamProfile[]> {
     const ids = [...new Set(accountIds)].sort((a, b) => a - b)
     if (!ids.length) return []
-    return this.cache.memory(`profiles:${ids.join(',')}`, PROFILE_TTL, async () =>
+    return this.cache.query(`profiles:${cacheHash(ids.join(','))}`, PROFILE_TTL, async () =>
       ensureArray(await this.request<SteamProfile[]>('S1', {
         params: { account_ids: ids.join(',') },
-      }), '/v1/players/steam'),
+      }), '/v1/players/steam').map(publicProfile),
     )
   }
 
@@ -440,7 +471,7 @@ export class DeadlockClient {
   }
 
   async getRank(accountId: number): Promise<RankResponse> {
-    return this.cache.memory(`rank:${accountId}`, RANK_TTL, () =>
+    return this.cache.query(`rank:${accountId}`, RANK_TTL, () =>
       this.request<RankResponse>('R9', { path: { account_id: accountId } }),
     )
   }
@@ -449,7 +480,7 @@ export class DeadlockClient {
     const ids = [...new Set(accountIds)].sort((a, b) => a - b)
     if (!ids.length) throw new UserInputError('请至少提供一个玩家。')
     if (ids.length > 5) throw new UserInputError('一次最多查询 5 名玩家的段位。')
-    return this.cache.memory(`rank-batch:${ids.join(',')}`, RANK_BATCH_TTL, async () =>
+    return this.cache.query(`rank-batch:${ids.join(',')}`, RANK_BATCH_TTL, async () =>
       ensureArray(await this.request<AccountRank[]>('R2', {
         params: { account_ids: ids.join(',') },
       }), '/v1/players/rank'),
@@ -457,7 +488,7 @@ export class DeadlockClient {
   }
 
   async getMatchHistory(accountId: number): Promise<PlayerMatchHistoryEntry[]> {
-    return this.cache.memory(`match-history:${accountId}`, MATCH_HISTORY_TTL, async () =>
+    return this.cache.query(`match-history:${accountId}`, MATCH_HISTORY_TTL, async () =>
       ensureArray(await this.request<PlayerMatchHistoryEntry[]>('R7', {
         path: { account_id: accountId },
       }), '/v1/players/{account_id}/match-history'),
@@ -466,7 +497,7 @@ export class DeadlockClient {
 
   async getMatchMetadata(
     matchId: string,
-    options: { requireResult?: boolean } = {},
+    options: { requireResult?: boolean; roomId?: string } = {},
   ): Promise<MatchMetadata> {
     const isUsable = options.requireResult ? hasMatchResult : hasMatchPlayers
     let cached: MatchMetadata | undefined
@@ -475,9 +506,14 @@ export class DeadlockClient {
     } catch (error) {
       this.ctx.logger.warn(error, `读取 Deadlock 比赛缓存失败：${matchId}`)
     }
-    if (cached && isUsable(cached)) return cached
+    if (cached && isUsable(cached)) {
+      if (options.roomId !== undefined) {
+        logRoom(this.ctx, '比赛元数据命中缓存', { room: roomReference(options.roomId), endpoint: 'N8' })
+      }
+      return cached
+    }
 
-    const metadata = await this.request<MatchMetadata>('N8', { path: { match_id: matchId } })
+    const metadata = await this.request<MatchMetadata>('N8', { path: { match_id: matchId }, roomId: options.roomId })
     if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
       throw new DeadlockApiError('API 返回了无效的比赛元数据。')
     }
@@ -751,6 +787,9 @@ export class DeadlockClient {
       const normalizedId = typeof partyId === 'string' || typeof partyId === 'number' ? String(partyId).trim() : ''
       const normalizedCode = typeof partyCode === 'string' ? partyCode.trim() : ''
       if (!normalizedId || !normalizedCode) {
+        logRoom(this.ctx, 'API 创建响应缺字段', {
+          endpoint: 'O1', hasPartyId: Boolean(normalizedId), hasPartyCode: Boolean(normalizedCode),
+        }, 'warn')
         throw new DeadlockApiError('API 返回了无效的房间数据。')
       }
       return { party_id: normalizedId, party_code: normalizedCode }
@@ -788,6 +827,7 @@ export class DeadlockClient {
       const value = await this.request<CustomMatchIdResponse>('O6', { path: { party_id: partyId } })
       if (!value || typeof value !== 'object' || typeof value.match_id !== 'number' ||
         !Number.isFinite(value.match_id) || value.match_id <= 0) {
+        logRoom(this.ctx, 'API 未返回有效对局 ID', { endpoint: 'O6', room: roomReference(partyId) })
         throw new DeadlockApiError('API 返回了无效的对局 ID。')
       }
       return value.match_id
@@ -798,6 +838,66 @@ export class DeadlockClient {
       }
       throw error
     }
+  }
+
+  async getSteamAvatar(accountId: number): Promise<Buffer | undefined> {
+    if (!Number.isInteger(accountId) || accountId < 0 || accountId > Number(MAX_ACCOUNT_ID)) return
+    const directory = join(this.ctx.baseDir || process.cwd(), 'data', 'deadlock-cache', 'steam-avatars')
+    const steamid = (STEAM_ID64_BASE + BigInt(accountId)).toString()
+    const filename = join(directory, `${steamid}.jpg`)
+    return this.cache.memory(`steam-avatar:${accountId}`, AVATAR_MEMORY_MS, async () => {
+      let saved: Buffer | undefined
+      try {
+        const file = await open(filename, 'r')
+        try {
+          const stat = await file.stat()
+          if (stat.isFile() && stat.size <= MAX_AVATAR_BYTES) {
+            const data = await file.readFile()
+            if (isSteamAvatar(data)) {
+              if (Date.now() - stat.mtimeMs < AVATAR_REFRESH_MS) return data
+              saved = data
+            }
+          }
+        } finally {
+          await file.close()
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          this.ctx.logger.warn('读取 Steam 头像缓存失败。')
+        }
+      }
+
+      const key = this.config.uapiKey?.trim()
+      if (!key) return saved
+      let data: Buffer
+      try {
+        const timeout = Math.min(this.config.timeout, 4000)
+        const profile = await this.ctx.http.get<SteamProfile & { steamid?: string }>(
+          'https://uapis.cn/api/v1/game/steam/summary',
+          { params: { steamid }, headers: { Authorization: `Bearer ${key}` }, timeout, redirect: 'error' },
+        )
+        if (profile.steamid && String(profile.steamid) !== steamid) return saved
+        const url = profile.avatarfull || profile.avatarmedium || profile.avatar
+        if (!url || !/^https:\/\/avatars(?:\.[a-z0-9-]+)?\.steamstatic\.com\/[a-f0-9]{40}(?:_full|_medium)?\.jpg$/i.test(url)) return saved
+        const bytes = await this.ctx.http.get<ArrayBuffer>(url, { responseType: 'arraybuffer', timeout, redirect: 'error' })
+        data = Buffer.from(bytes)
+        if (!isSteamAvatar(data)) return saved
+      } catch {
+        this.ctx.logger.warn('Steam 头像刷新失败，请检查 UApi 密钥和网络。')
+        return saved
+      }
+
+      const temporary = join(directory, `${steamid}.${randomUUID()}.tmp`)
+      try {
+        await mkdir(directory, { recursive: true })
+        await writeFile(temporary, data, { flag: 'wx' })
+        await rename(temporary, filename)
+      } catch {
+        this.ctx.logger.warn('写入 Steam 头像缓存失败。')
+        await unlink(temporary).catch(() => {})
+      }
+      return data
+    })
   }
 
   async getRankImage(accountId: number): Promise<Buffer> {

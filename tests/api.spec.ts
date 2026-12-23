@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Context } from 'koishi'
 import { DeadlockApiError, DeadlockClient, UserInputError, parseAccountId } from '../src/api'
 import { Config } from '../src/config'
@@ -95,7 +98,7 @@ function createContext(handler: Handler) {
         }
       },
     },
-    logger: { debug() {}, warn() {} },
+    logger: { debug() {}, info() {}, warn() {} },
   } as unknown as Context
 
   return {
@@ -125,6 +128,60 @@ describe('Deadlock API', () => {
     assert.equal(parseAccountId('https://steamcommunity.com/id/custom-name/'), undefined)
     assert.equal(parseAccountId('玩家昵称'), undefined)
     assert.throws(() => parseAccountId('999999999999999999999'), UserInputError)
+  })
+
+  it('使用独立的 UApi 凭据请求 SteamID64，头像下载不携带凭据并共享缓存', async () => {
+    const harness = createContext(() => { throw new Error('不应调用 Deadlock API') })
+    const baseDir = mkdtempSync(join(tmpdir(), 'deadlock-avatar-test-'))
+    Object.assign(harness.ctx, { baseDir })
+    const avatar = 'https://avatars.steamstatic.com/' + 'a'.repeat(40) + '_full.jpg'
+    const jpeg = Buffer.alloc(48)
+    jpeg.writeUInt16BE(0xffd8, 0)
+    jpeg.writeUInt16BE(0xffd9, jpeg.length - 2)
+    const requests: { url: string; params?: any; headers?: any }[] = []
+    let offline = false
+    harness.ctx.http.get = (async (url: string, options: any) => {
+      requests.push({ url, ...options })
+      if (offline) throw new Error('UApi 临时不可用')
+      if (url === avatar) return Uint8Array.from(jpeg).buffer
+      if (options.params.steamid.endsWith('30')) return { avatarfull: 'https://example.org/untrusted.jpg' }
+      return { avatarfull: avatar }
+    }) as typeof harness.ctx.http.get
+    const disabled = new DeadlockClient(harness.ctx, config)
+    const client = new DeadlockClient(harness.ctx, { ...config, uapiKey: 'avatar-key' })
+    try {
+      assert.equal(await disabled.getSteamAvatar(1), undefined)
+      const [first, second] = await Promise.all([client.getSteamAvatar(1), client.getSteamAvatar(1)])
+      assert.deepEqual(first, jpeg)
+      assert.deepEqual(second, first)
+      assert.equal(requests.length, 2)
+      assert.equal(requests[0].url, 'https://uapis.cn/api/v1/game/steam/summary')
+      assert.deepEqual(requests[0].params, { steamid: '76561197960265729' })
+      assert.deepEqual(requests[0].headers, { Authorization: 'Bearer avatar-key' })
+      assert.equal(requests[1].headers, undefined)
+      assert.equal(await client.getSteamAvatar(2), undefined)
+      assert.equal(requests.length, 3)
+      const filename = join(baseDir, 'data', 'deadlock-cache', 'steam-avatars', '76561197960265729.jpg')
+      assert.deepEqual(readFileSync(filename), jpeg)
+
+      const restarted = new DeadlockClient(harness.ctx, config)
+      assert.deepEqual(await restarted.getSteamAvatar(1), jpeg)
+      assert.equal(requests.length, 3)
+      restarted.dispose()
+
+      const expired = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000)
+      utimesSync(filename, expired, expired)
+      offline = true
+      const refresh = new DeadlockClient(harness.ctx, { ...config, uapiKey: 'avatar-key' })
+      assert.deepEqual(await refresh.getSteamAvatar(1), jpeg)
+      assert.deepEqual(await refresh.getSteamAvatar(1), jpeg)
+      assert.equal(requests.length, 4)
+      refresh.dispose()
+    } finally {
+      disabled.dispose()
+      client.dispose()
+      rmSync(baseDir, { recursive: true, force: true })
+    }
   })
 
   it('通过 X-API-KEY 发送密钥并构造段位请求', async () => {
@@ -299,28 +356,45 @@ describe('Deadlock API', () => {
     assert.deepEqual(cached.data, leaderboard)
   })
 
-  it('R7/S1/S2 使用进程内缓存，新实例会重新请求', async () => {
+  it('动态查询重启后复用落库缓存，过期后合并刷新请求', async () => {
     let calls = 0
     const harness = createContext(path => {
       calls += 1
       if (path.endsWith('/match-history')) return []
-      return [{ account_id: 1, personaname: '玩家' }]
+      return [{ account_id: 1, personaname: '玩家', realname: '私人资料' }]
     })
-    const first = new DeadlockClient(harness.ctx, config)
+    let now = Date.now()
+    const first = new DeadlockClient(harness.ctx, config, { now: () => now })
+    await first.getRank(1)
+    await first.getRanksBatch([1, 2])
     await first.getMatchHistory(1)
     await first.getMatchHistory(1)
     await first.getProfiles([1])
     await first.getProfiles([1])
     await first.searchPlayers('player')
     await first.searchPlayers('player')
-    assert.equal(calls, 3)
+    assert.equal(calls, 5)
+    first.dispose()
 
-    const second = new DeadlockClient(harness.ctx, config)
+    const second = new DeadlockClient(harness.ctx, config, { now: () => now })
+    await second.getRank(1)
+    await second.getRanksBatch([2, 1])
     await second.getMatchHistory(1)
     await second.getProfiles([1])
     await second.searchPlayers('player')
+    assert.equal(calls, 5)
+    assert.equal(harness.snapshots.size, 5)
+    for (const snapshot of harness.snapshots.values()) {
+      if (/^query:(profiles|search):/.test(snapshot.key)) {
+        assert.equal('realname' in snapshot.data[0], false)
+      }
+    }
+
+    now += 60_000
+    await Promise.all([second.getMatchHistory(1), second.getMatchHistory(1)])
+    await second.getProfiles([1])
     assert.equal(calls, 6)
-    assert.equal(harness.snapshots.size, 0)
+    second.dispose()
   })
 
   it('准星接口构造正确参数并校验 PNG 图片', async () => {

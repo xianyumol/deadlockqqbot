@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -266,6 +266,15 @@ function installTarball(target, tarball) {
     rmSync(installed, { recursive: true, force: true })
     mkdirSync(installed, { recursive: true })
     extractTarGz(tarball, installed)
+    // Offline installs also need the canvas module and this machine's native binary.
+    const canvas = join(root, 'node_modules', '@napi-rs', 'canvas')
+    if (existsSync(canvas)) {
+      const { optionalDependencies } = JSON.parse(readFileSync(join(canvas, 'package.json'), 'utf8'))
+      for (const name of ['@napi-rs/canvas', ...Object.keys(optionalDependencies)]) {
+        const source = join(root, 'node_modules', name)
+        if (existsSync(source)) cpSync(source, join(installed, 'node_modules', name), { recursive: true })
+      }
+    }
   } catch (error) {
     rmSync(installed, { recursive: true, force: true })
     if (moved) renameSync(backup, installed)
