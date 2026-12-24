@@ -286,20 +286,20 @@ describe('出站违禁词过滤', () => {
       JSON.stringify(['bi', 'live-publish', '直播地址', '直播', '玩家', '比赛', 'player']),
       'utf8',
     )
-    const app = await startApp(wordFile)
+    const app = await startApp(wordFile, { outputMode: 'text' })
     try {
       const client = app.mock.client('censor-help-user')
       const messages = await client.receive('help 2')
       const text = messages.join('\n')
       assert.match(text, /【玩家段位信息和比赛查询】/)
-      assert.match(text, /live-publish 直播地址 \[比赛ID或房间码\]/)
+      assert.match(text, /上报直播 直播地址 \[比赛ID或房间码\] +\/ +live-publish/)
       assert.doesNotMatch(text, /<\/直播地址>|命中违禁词/)
       for (const message of messages) {
         assert.doesNotMatch(message, /^\[过滤\]/)
       }
 
       const accountHelp = (await client.receive('help 1')).join('\n')
-      assert.match(accountHelp, /【账户与绑定】[\s\S]*bind \[玩家\][\s\S]*unbind — 解除当前 Steam 账户绑定/)
+      assert.match(accountHelp, /【账户与绑定】[\s\S]*绑定 \[玩家\] +\/ +bind[\s\S]*unbind — 解除当前 Steam 账户绑定/)
       assert.doesNotMatch(accountHelp, /命中违禁词/)
     } finally {
       await app.stop()

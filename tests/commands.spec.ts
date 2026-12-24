@@ -9,6 +9,7 @@ import { HTTP } from '@koishijs/plugin-http'
 import mock from '@koishijs/plugin-mock'
 import { Config } from '../src/config'
 import * as plugin from '../src'
+import { HELP_ENTRIES } from '../src/help'
 import { matchHonors } from '../src/player-card'
 
 function json(response: import('node:http').ServerResponse, data: unknown) {
@@ -174,6 +175,9 @@ describe('Deadlock 指令', () => {
         if (url.pathname.includes('/9999/')) return jsonError(response, 500)
         return json(response, { match_id: 555 })
       }
+      if (url.pathname === '/v1/matches/99/salts') {
+        return json(response, { match_id: 99, demo_url: url.searchParams.get('disable_steam') === 'true' ? null : 'https://example.com/invalid' })
+      }
       if (url.pathname === '/v1/matches/live/urls' && request.method === 'POST') {
         liveRequests.push({ method: 'POST', path: url.pathname, body })
         return json(response, {})
@@ -278,7 +282,7 @@ describe('Deadlock 指令', () => {
         return json(response, [{ badge_level: 62, total_matches: 100, unique_players: 20 }])
       }
       if (url.pathname === '/v1/analytics/build-item-stats') {
-        return json(response, [{ item_id: 5, builds: 12 }, { item_id: 6, builds: 8 }])
+        return json(response, [{ item_id: 1998374645, builds: 12 }, { item_id: 334300056, builds: 8 }])
       }
       if (url.pathname === '/v1/analytics/hero-build-stats') {
         return json(response, [{
@@ -389,9 +393,13 @@ describe('Deadlock 指令', () => {
       const cards = await startApp({ outputMode: 'image', outputCensorWordFile: wordFile, outputCensorAutoWhitelist: false })
       try {
         const user = cards.mock.client('card-filter')
-        for (const command of ['player 1', 'hero-stats 1']) {
+        for (const command of ['player 1', 'hero-stats 1', 'matches 1', 'match 99']) {
           const messages = await user.receive(command)
           assert.ok(messages[0]?.startsWith('<img'), command)
+          if (command === 'match 99') {
+            const png = Buffer.from(messages[0].match(/base64,([a-zA-Z0-9+/=]+)/)![1], 'base64')
+            assert.equal(png.readUInt32BE(16), 2000, '替换昵称后仍应保留对局战报版式')
+          }
           const fallback = messages.slice(1).join('\n')
           assert.doesNotMatch(fallback, /测试玩家|命中违禁词/)
           if (fallback) assert.match(fallback, /\*/)
@@ -407,7 +415,16 @@ describe('Deadlock 指令', () => {
   it('默认图片模式用一张 PNG 返回查询，rank 指向 player，发送失败回退到完整文字', async () => {
     const cards = await startApp({ outputMode: undefined })
     try {
+      for (const entry of HELP_ENTRIES) {
+        const command = cards.$commander.resolve(entry.key)
+        assert.ok(command, entry.key)
+        assert.match(entry.lookup[1], /[一-龥]/)
+        assert.equal(cards.$commander.resolve(entry.lookup[1]), command, entry.key)
+      }
       const user = cards.mock.client('card-test')
+      await user.shouldReply('回放 99', /暂无回放地址[\s\S]*回放 --steam 99/)
+      await user.shouldReply('demo --steam 99', /回放地址格式异常/)
+      await user.shouldReply('回放 abc', /有效比赛 ID/)
       const bot = cards.bots[0]
       const send = bot.sendMessage.bind(bot)
       let fail = false
@@ -418,7 +435,7 @@ describe('Deadlock 指令', () => {
         return ['card-sent']
       }
       for (const command of [
-        'player 1', 'rank 1', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
+        '查询 1', '段位 1', '出装', '圣诞物品', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
         'help', '2', 'help 3', 'help rank', 'patch',
       ]) {
         const replies = await user.receive(command)
@@ -428,14 +445,14 @@ describe('Deadlock 指令', () => {
         assert.ok(data)
         const png = Buffer.from(data[1], 'base64')
         assert.equal(png.readUInt32BE(0), 0x89504e47)
-        assert.equal(png.readUInt32BE(16), 1000)
+        assert.equal(png.readUInt32BE(16), command === 'match 99' ? 2000 : command === '圣诞物品' ? 1320 : 1080)
       }
       await user.shouldReply('help 不存在', /未找到指令/)
       await user.shouldReply('bind 1', /已完成绑定/)
       fail = true
       await user.shouldReply('help', /【Deadlock 帮助菜单】/)
       const help = (await user.receive('2')).join('\n')
-      assert.match(help, /player \[玩家\]/)
+      assert.match(help, /查询 \[玩家\] · 段位 +\/ +player · rank/)
       assert.doesNotMatch(help, /\nrank \[/)
       await user.shouldReply('help rank', /用法：player/)
       const text = (await user.receive('player')).join('\n')
@@ -444,6 +461,7 @@ describe('Deadlock 指令', () => {
       }
       assert.doesNotMatch(text, /<img/)
       await user.shouldReply('matches 1', /【近期比赛】/)
+      await user.shouldReply('圣诞物品 武器 800', /【圣诞物品图鉴】[\s\S]*冰锥弹/)
       await user.shouldReply('patch', /【Deadlock 最新更新】/)
       assert.equal(matchHonors({ players: [{ account_id: 1, accolades: [] }] }, 1), '无')
       assert.equal(matchHonors({ players: [{ account_id: 2, accolades: [] }] }, 1), '未知')
@@ -464,12 +482,27 @@ describe('Deadlock 指令', () => {
     }
   })
 
+  it('中文查询与圣诞图鉴支持分类、名称和组合筛选', async () => {
+    await client.shouldReply('查询 1', /玩家资料/)
+    await client.shouldReply('批量查询 1,2', /批量查询/)
+    const all = (await client.receive('圣诞物品')).join('\n')
+    for (const group of ['【武器】22 件', '【活力】23 件', '【元灵】22 件', '【关联物品】2 件']) {
+      assert.ok(all.includes(group), group)
+    }
+    assert.doesNotMatch(all, /upgrade_|item_id|跑酷大师/)
+    const filtered = (await client.receive('圣诞道具 元灵 主动 四阶')).join('\n')
+    assert.match(filtered, /奇迹之星｜4 阶  ·  6400 灵魂  ·  主动/)
+    assert.doesNotMatch(filtered, /被动|【活力】|【武器】/)
+    await client.shouldReply('christmas 雪橇', /雪橇铃[\s\S]*圣诞雪橇/)
+    await client.shouldReply('圣诞物品 不存在', /没有符合条件/)
+  })
+
   it('同目标冷却、独立目标和每人次数限制，管理员豁免', async () => {
     const limited = await startApp({ commandCooldownSeconds: 15, commandLimitCount: 2, roomAdmins: ['limit-admin'] })
     try {
       const user = limited.mock.client('limited-user')
       await user.shouldReply('player 1', /玩家资料/)
-      await user.shouldReply('/player 76561197960265729', /冷却/)
+      await user.shouldReply('/查询 76561197960265729', /冷却/)
       await user.shouldReply('player 2', /玩家资料/)
       await user.shouldReply('help', /次数已达上限/)
       await limited.mock.client('another-user').shouldReply('player 1', /玩家资料/)
@@ -509,7 +542,7 @@ describe('Deadlock 指令', () => {
     assert.doesNotMatch(rank, /Badge/)
 
     const ranks = (await client.receive('ranks 1,2,3,无结果')).join('\n')
-    assert.match(ranks, /【批量段位】/)
+    assert.match(ranks, /【批量查询】/)
     assert.match(ranks, /测试玩家（SteamID3：1）：测试段位 2/)
     assert.match(ranks, /空记录玩家（SteamID3：2）：未定级/)
     assert.match(ranks, /受保护玩家（SteamID3：3）：暂无段位数据/)
@@ -590,11 +623,12 @@ describe('Deadlock 指令', () => {
     assert.match(distribution, /测试段位｜对局 100｜独立玩家 20/)
     assert.match(distribution, /数据日期：/)
 
-    const [items] = await client.receive('build-items 测试英雄')
+    const [items] = await client.receive('出装 测试英雄')
+    assert.doesNotMatch(items, /物品 #|item_id/)
     assert.ok(items)
     assert.match(items, /【出装物品统计】测试英雄/)
-    assert.match(items, /物品 #5｜出现在 12 套构筑/)
-    assert.match(items, /物品 #6｜出现在 8 套构筑/)
+    assert.match(items, /秘术爆发｜出现在 12 套构筑/)
+    assert.match(items, /跑酷大师｜出现在 8 套构筑/)
   })
 
   it('hero-builds 与 counters 输出构筑和对位摘要', async () => {
@@ -711,7 +745,7 @@ describe('Deadlock 指令', () => {
     await client.shouldReply('hero-stats', /缺少玩家参数/)
   })
 
-  it('自定义 help 提供二级分类菜单并暂时隐藏准星模块', async () => {
+  it('自定义 help 提供二级分类菜单并展示准星模块', async () => {
     const menu = (await client.receive('help')).join('\n')
     assert.match(menu, /【Deadlock 帮助菜单】/)
     assert.match(menu, /请回复分类序号/)
@@ -724,7 +758,7 @@ describe('Deadlock 指令', () => {
     ]) {
       assert.ok(menu.includes(category), `help 缺少分类 ${category}`)
     }
-    assert.doesNotMatch(menu, /准星|crosshair/i)
+    assert.match(menu, /6. 【准星工具】/)
     assert.doesNotMatch(menu, /(^|\n)\s*\/(?:help|player|rank|dl\.)/)
     assert.doesNotMatch(menu, /\bdl\.|\bdeadlock\./)
     assert.doesNotMatch(menu, /<[^>]+>/)
@@ -738,8 +772,8 @@ describe('Deadlock 指令', () => {
     await client.receive('help')
     const replyAccountMenu = (await client.receive('账户与绑定')).join('\n')
     assert.match(replyAccountMenu, /【账户与绑定】/)
-    assert.match(replyAccountMenu, /^bind \[玩家\] — /m)
-    assert.match(replyAccountMenu, /^unbind — /m)
+    assert.match(replyAccountMenu, /^绑定 \[玩家\] +\/ +bind — /m)
+    assert.match(replyAccountMenu, /^解绑 +\/ +unbind — /m)
 
     const accountMenu = (await client.receive('help 1')).join('\n')
     const gameMenu = (await client.receive('help 3')).join('\n')
@@ -764,10 +798,11 @@ describe('Deadlock 指令', () => {
     assert.match(replyPlayerMenu, /· 比赛直播/)
     assert.match(roomMenu, /【自定义约战房间】/)
     assert.match(roomMenu, /常用示例：/)
-    assert.match(roomMenu, /room-create --region 新加坡 --mode normal --min-roster 8/)
-    assert.match(roomMenu, /room-create --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes/)
+    assert.match(roomMenu, /创建房间 --region 新加坡 --mode normal --min-roster 8/)
+    assert.match(roomMenu, /创建房间 --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes/)
 
-    const [detail] = await client.receive('help player')
+    const [detail] = await client.receive('帮助 查询')
+    assert.match(detail, /用法：查询 \[玩家\][\s\S]*英文用法：player/)
     assert.ok(detail)
     assert.match(detail, /【玩家查询】/)
     assert.match(detail, /分类：玩家段位信息和比赛查询 · 玩家信息/)
@@ -776,13 +811,13 @@ describe('Deadlock 指令', () => {
     assert.match((await client.receive('help room-create')).join('\n'), /分类：自定义约战房间/)
     assert.match((await client.receive('help bind')).join('\n'), /分类：账户与绑定/)
     assert.match((await client.receive('help help')).join('\n'), /分类：系统与帮助/)
-    await client.shouldReply('help crosshair-encode', /未找到指令“crosshair-encode”/)
+    await client.shouldReply('help crosshair-encode', /用法：准星生成/)
     await client.shouldReply('help 不存在', /未找到指令/)
   })
 
   it('help 二级菜单支持取消、无效序号和切换到普通指令', async () => {
     await client.receive('help')
-    await client.shouldReply('9', /分类序号无效，请回复 1-5 或 0 取消。/)
+    await client.shouldReply('9', /分类序号无效，请回复 1-6 或 0 取消。/)
     await client.shouldReply('1', /【账户与绑定】/)
 
     await client.receive('help')
@@ -849,7 +884,7 @@ describe('Deadlock 指令', () => {
   it('未识别的斜杠指令返回清晰反馈', async () => {
     await client.shouldReply(
       '/not-a-command arg',
-      /未找到指令“\/not-a-command”[\s\S]*输入 help 查看分类菜单。/,
+      /未找到指令“\/not-a-command”[\s\S]*输入 帮助 查看分类菜单。/,
     )
     await client.shouldReply('/dl.player 1', /未找到指令“\/dl\.player”/)
     await client.shouldReply('/hero', /未找到指令“\/hero”/)
@@ -919,7 +954,7 @@ describe('Deadlock 指令', () => {
     await clientA.shouldReply('enemies', /【常遇对手】测试玩家/)
     await clientA.shouldReply('mates', /【常组队队友】测试玩家/)
 
-    await clientC.shouldReply('player', /缺少玩家参数[\s\S]*尚未绑定 Steam 账户[\s\S]*bind 玩家/)
+    await clientC.shouldReply('player', /缺少玩家参数[\s\S]*尚未绑定 Steam 账户[\s\S]*绑定 玩家/)
     await clientC.shouldReply('ranks', /缺少玩家参数[\s\S]*尚未绑定 Steam 账户/)
     await clientD.shouldReply('bind 同名', /匹配到多个玩家[\s\S]*SteamID3：2/)
     await clientD.shouldReply('bind', /当前未绑定 Steam 账户/)
@@ -1049,7 +1084,7 @@ describe('Deadlock 指令', () => {
 
     await roomClient.shouldReply(
       'room-create --region 新加坡 --mode street_brawl --min-roster 8 --public --random-lanes',
-      /【自定义房间】房间码 CODE1[\s\S]*状态：等待玩家[\s\S]*地区：新加坡（singapore）[\s\S]*模式：街头乱斗（street_brawl）[\s\S]*最低人数：8 人[\s\S]*公开房间：是[\s\S]*随机分路：是[\s\S]*有效期：15 分钟[\s\S]*使用步骤：[\s\S]*room-start CODE1[\s\S]*room-info CODE1/,
+      /【自定义房间】房间码 CODE1[\s\S]*状态：等待玩家[\s\S]*地区：新加坡（singapore）[\s\S]*模式：街头乱斗（street_brawl）[\s\S]*最低人数：8 人[\s\S]*公开房间：是[\s\S]*随机分路：是[\s\S]*有效期：15 分钟[\s\S]*使用步骤：[\s\S]*开始比赛 CODE1[\s\S]*房间信息 CODE1/,
     )
     assert.equal(roomRequests.length, 1)
     assert.equal(roomRequests[0].method, 'POST')
@@ -1074,7 +1109,7 @@ describe('Deadlock 指令', () => {
 
     await roomClient.shouldReply(
       'room-info',
-      /【自定义房间】房间码 CODE1[\s\S]*状态：等待玩家[\s\S]*地区：新加坡（singapore）[\s\S]*模式：街头乱斗（street_brawl）[\s\S]*最低人数：8 人[\s\S]*公开房间：是[\s\S]*随机分路：是[\s\S]*操作示例：[\s\S]*room-ready CODE1[\s\S]*room-start CODE1[\s\S]*room-leave CODE1/,
+      /【自定义房间】房间码 CODE1[\s\S]*状态：等待玩家[\s\S]*地区：新加坡（singapore）[\s\S]*模式：街头乱斗（street_brawl）[\s\S]*最低人数：8 人[\s\S]*公开房间：是[\s\S]*随机分路：是[\s\S]*操作示例：[\s\S]*准备 CODE1[\s\S]*开始比赛 CODE1[\s\S]*关闭房间 CODE1/,
     )
     await roomClient.shouldReply('room-ready', /【自定义房间】已准备[\s\S]*房间码 CODE1/)
     assert.deepEqual(
@@ -1090,7 +1125,7 @@ describe('Deadlock 指令', () => {
 
     await otherClient.shouldReply(
       'room-info',
-      /当前没有自定义房间记录[\s\S]*创建示例：[\s\S]*room-create --region 新加坡 --mode normal --min-roster 8/,
+      /当前没有自定义房间记录[\s\S]*创建示例：[\s\S]*创建房间 --region 新加坡 --mode normal --min-roster 8/,
     )
     await otherClient.shouldReply('room-ready CODE1', /未找到当前账号名下的房间/)
 

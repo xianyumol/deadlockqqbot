@@ -92,6 +92,8 @@ export interface HeroStats {
 }
 
 export interface MatchInfo {
+  street_brawl_rounds?: { round_duration_s?: number; winning_team?: number }[]
+  team_score?: number[]
   match_id?: number | string
   start_time?: number
   duration_s?: number
@@ -102,21 +104,28 @@ export interface MatchInfo {
   players?: MatchPlayer[]
 }
 
-export interface MatchPlayer {
+export interface MatchStats {
+  kills?: number
+  deaths?: number
+  assists?: number
+  net_worth?: number
+  player_damage?: number
+  boss_damage?: number
+  player_healing?: number
+}
+
+export interface MatchPlayer extends MatchStats {
   accolades?: Array<{ accolade_id?: number }> | null
   account_id?: number
   hero_id?: number
   player_slot?: number
   team?: number
   player_team?: number
-  kills?: number
-  deaths?: number
-  assists?: number
   player_kills?: number
   player_deaths?: number
   player_assists?: number
-  net_worth?: number
-  stats?: Array<{ kills?: number; deaths?: number; assists?: number; net_worth?: number }>
+  stats?: MatchStats[]
+  items?: Array<{ item_id: number; sold_time_s?: number | null; game_time_s?: number; upgrade_info?: number }>
 }
 
 export interface MatchMetadata {

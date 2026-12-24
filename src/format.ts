@@ -1,4 +1,5 @@
 import { h } from 'koishi'
+import { icons, loadout } from './loadout'
 import { SnapshotResult, formatShanghaiDateTime, shanghaiDateKey } from './snapshot'
 import {
   Accolade,
@@ -256,35 +257,59 @@ export function formatOutcome(outcome: number | undefined): string {
   } as Record<number, string>)[outcome ?? 0] ?? '未知'
 }
 
-export function formatMatches(
+export function historyReport(
   player: ResolvedPlayer,
   matches: PlayerMatchHistoryEntry[],
   heroes: Hero[],
-): string {
+) {
   const heroMap = new Map(heroes.map(hero => [hero.id, hero.name]))
-  const rows = matches.map((match, index) => {
-    const kda = [match.player_kills, match.player_deaths, match.player_assists]
-      .map(value => formatNumber(value)).join('/')
-    const details = [`KDA ${kda}`, `时长 ${formatDuration(match.match_duration_s)}`, `净资产 ${formatNumber(match.net_worth)}`]
-    if (match.ranked_delta !== null && match.ranked_delta !== undefined) {
-      details.push(`排位 ${match.ranked_delta > 0 ? '+' : ''}${formatNumber(match.ranked_delta)}`)
-    }
+  return {
+    name: String(player.profile?.personaname ?? player.accountId),
+    rows: matches.map(match => ({
+      id: match.match_id, heroId: match.hero_id,
+      hero: heroMap.get(match.hero_id) ?? `英雄 ${match.hero_id}`,
+      result: formatOutcome(match.player_match_outcome),
+      kda: [match.player_kills, match.player_deaths, match.player_assists].map(n => formatNumber(n)).join('/'),
+      duration: formatDuration(match.match_duration_s), wealth: formatNumber(match.net_worth),
+      delta: match.ranked_delta == null ? '' : (match.ranked_delta > 0 ? '+' : '') + formatNumber(match.ranked_delta),
+      date: formatTimestamp(match.start_time),
+    })),
+  }
+}
+export type HistoryReport = ReturnType<typeof historyReport>
+
+export function formatHistory(report: HistoryReport) {
+  const rows = report.rows.map((row, index) => {
+    const details = [`KDA ${row.kda}`, `时长 ${row.duration}`, `净资产 ${row.wealth}`]
+    if (row.delta) details.push(`排位 ${row.delta}`)
     return [
-      `${index + 1}. #${match.match_id} ${formatOutcome(match.player_match_outcome)}｜${safe(heroMap.get(match.hero_id) ?? `英雄 ${match.hero_id}`)}`,
+      `${index + 1}. #${row.id} ${row.result}｜${safe(row.hero)}`,
       `   ${details.join('｜')}`,
-      `   时间：${formatTimestamp(match.start_time)}`,
+      `   时间：${row.date}`,
     ].join('\n')
   })
-  return `【近期比赛】${safe(player.profile?.personaname ?? player.accountId)}｜最近 ${matches.length} 场\n${rows.join('\n')}`
+  return `【近期比赛】${safe(report.name)}｜最近 ${rows.length} 场\n${rows.join('\n')}`
 }
 
-function matchPlayerKda(player: MatchPlayer): string {
-  const last = Array.isArray(player.stats) ? player.stats[player.stats.length - 1] : undefined
+export function formatMatches(player: ResolvedPlayer, matches: PlayerMatchHistoryEntry[], heroes: Hero[]) {
+  return formatHistory(historyReport(player, matches, heroes))
+}
+
+function playerTotals(player: MatchPlayer) {
+  const last = Array.isArray(player.stats) ? player.stats.at(-1) : undefined
   return [
     player.kills ?? player.player_kills ?? last?.kills,
     player.deaths ?? player.player_deaths ?? last?.deaths,
     player.assists ?? player.player_assists ?? last?.assists,
-  ].map(value => formatNumber(value)).join('/')
+    player.player_damage ?? last?.player_damage,
+    player.boss_damage ?? last?.boss_damage,
+    player.player_healing ?? last?.player_healing,
+    player.net_worth ?? last?.net_worth,
+  ]
+}
+
+function kda(values: ReturnType<typeof playerTotals>) {
+  return values.slice(0, 3).map(n => formatNumber(n)).join('/')
 }
 
 export function matchParticipants(metadata: MatchMetadata): MatchPlayer[] {
@@ -295,54 +320,71 @@ export function matchParticipants(metadata: MatchMetadata): MatchPlayer[] {
   return players.filter(player => player && (player.team ?? player.player_team) !== 16)
 }
 
-export function formatMatch(
-  matchId: string,
-  metadata: MatchMetadata,
-  heroes: Hero[],
-  names: ReadonlyMap<number, string> = new Map(),
-): string {
+export function matchReport(matchId: string, metadata: MatchMetadata, heroes: Hero[],
+  names: ReadonlyMap<number, string> = new Map(), catalogue = icons.gear) {
   const info = (metadata.match_info ?? metadata) as MatchInfo
   const heroMap = new Map(heroes.map(hero => [hero.id, hero.name]))
   const players = matchParticipants(metadata)
   const winner = info.winning_team
-  const lines = [
-    `【比赛详情】#${safe(info.match_id ?? matchId)}`,
-    `开始时间：${formatTimestamp(info.start_time)}`,
-    `时长：${formatDuration(info.duration_s ?? info.match_duration_s)}｜玩家：${players.length} 人`,
-    `获胜队伍：${winner === 0 || winner === 1 ? `队伍 ${winner}` : EMPTY}`,
-  ]
-  if (!players.length) {
-    lines.push('玩家数据：API 暂未返回可识别的数据。')
-    return lines.join('\n')
+  function member(player: MatchPlayer) {
+    const id = player.account_id
+    const hero = player.hero_id == null ? '未知英雄' : heroMap.get(player.hero_id) ?? `英雄 ${player.hero_id}`
+    return {
+      id, heroId: player.hero_id, hero: truncate(hero, 40),
+      name: id ? truncate(names.get(id) || '昵称暂不可用', 72) : '未知玩家',
+      values: playerTotals(player), ...loadout(player, catalogue),
+    }
   }
-
-  const groups = new Map<number | undefined, MatchPlayer[]>()
+  const groups = new Map<number | undefined, ReturnType<typeof member>[]>()
   for (const player of players) {
     const team = player.team ?? player.player_team ?? undefined
     const group = groups.get(team) ?? []
-    group.push(player)
+    group.push(member(player))
     groups.set(team, group)
   }
-  for (const [team, members] of [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))) {
-    const label = team === undefined ? '未分队' : `队伍 ${team}`
-    const outcome = winner === 0 || winner === 1
-      ? team === winner ? '｜胜利' : team === 0 || team === 1 ? '｜失败' : ''
-      : ''
-    lines.push('', `【${label}】${members.length} 人${outcome}`)
-    for (const player of members) {
-      const hero = player.hero_id == null
-        ? '未知英雄'
-        : heroMap.get(player.hero_id) ?? `英雄 ${player.hero_id}`
-      const id = player.account_id
-      const name = id ? truncate(names.get(id) || '昵称暂不可用', 72) : '未知玩家'
-      const last = Array.isArray(player.stats) ? player.stats[player.stats.length - 1] : undefined
+  const rounds = Array.isArray(info.street_brawl_rounds) ? info.street_brawl_rounds.filter(Boolean) : []
+  return {
+    id: String(info.match_id ?? matchId), date: formatTimestamp(info.start_time),
+    duration: formatDuration(info.duration_s ?? info.match_duration_s),
+    rounds, score: info.team_score, count: players.length,
+    winner: winner === 0 || winner === 1 ? winner : undefined,
+    teams: [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+      .map(([team, members]) => ({ team, members })),
+  }
+}
+export type MatchReport = ReturnType<typeof matchReport>
+
+export function formatReport(report: MatchReport) {
+  const { id, date, duration, count, winner } = report
+  const lines = [
+    `【比赛详情】#${safe(id)}`,
+    `开始时间：${date}`,
+    `时长：${duration}｜玩家：${count} 人`,
+    `获胜队伍：${winner == null ? EMPTY : `队伍 ${winner}`}`,
+  ]
+  if (!count) lines.push('玩家数据：API 暂未返回可识别的数据。')
+  if (count) lines.push('下载录像请发送「回放 ' + safe(id) + '」')
+  for (const { team, members } of report.teams) {
+    const teamName = team == null ? '未分队' : `队伍 ${team}`
+    const outcome = winner == null ? '' : team === winner ? '｜胜利' : team === 0 || team === 1 ? '｜失败' : ''
+    lines.push('', `【${teamName}】${members.length} 人${outcome}`)
+    for (const row of members) {
       lines.push(
-        `${safe(name)}｜SteamID3 ${id ? safe(id) : EMPTY}`,
-        `  ${safe(hero)}｜击杀/死亡/助攻 ${matchPlayerKda(player)}｜净资产 ${formatNumber(player.net_worth ?? last?.net_worth)}`,
+        `${safe(row.name)}｜SteamID3 ${row.id ? safe(row.id) : EMPTY}`,
+        `  ${safe(row.hero)}｜击杀/死亡/助攻 ${kda(row.values)}｜净资产 ${formatNumber(row.values[6])}`,
       )
+      const stats = row.values.slice(3, 6)
+      if (stats.some(Number.isFinite)) {
+        lines.push('  ' + stats.map((n,i) => ['玩家伤害', '目标伤害', '治疗'][i] + ' ' + formatNumber(n)).join('｜'))
+      }
+      if (row.gear.length) lines.push('  出装：' + row.gear.map(item => safe(item.name)).join('、'))
     }
   }
   return lines.join('\n')
+}
+
+export function formatMatch(matchId: string, metadata: MatchMetadata, heroes: Hero[], names?: ReadonlyMap<number, string>) {
+  return formatReport(matchReport(matchId, metadata, heroes, names))
 }
 
 export function formatLiveUrl(
@@ -473,16 +515,19 @@ export function formatRankDistribution(
   return ['【段位分布】', ...rows, ...snapshotFooter(snapshot)].join('\n')
 }
 
-export function formatBuildItems(
+export function buildItemsReport(
   snapshot: SnapshotResult<BuildItemStats[]>,
   hero?: Hero,
-): string {
-  const rows = [...snapshot.data]
+  catalogue = icons.gear,
+) {
+  const items = [...snapshot.data]
     .sort((a, b) => b.builds - a.builds)
     .slice(0, 5)
-    .map((item, index) => `${index + 1}. 物品 #${item.item_id}｜出现在 ${formatNumber(item.builds)} 套构筑`)
+  const gear = items.map(item => catalogue[item.item_id] ?? icons.gear[item.item_id])
+  const rows = items.map((item, i) => `${i + 1}. ${safe(gear[i]?.name ?? '未收录道具')}｜出现在 ${formatNumber(item.builds)} 套构筑`)
   if (!rows.length) return '暂无出装物品统计数据。'
-  return [`【出装物品统计】${hero ? safe(hero.name) : '全部英雄'}`, ...rows, ...snapshotFooter(snapshot)].join('\n')
+  const text = [`【出装物品统计】${hero ? safe(hero.name) : '全部英雄'}`, ...rows, ...snapshotFooter(snapshot)].join('\n')
+  return { text, gear }
 }
 
 export function formatHeroBuilds(
@@ -678,7 +723,7 @@ export type BatchRankItem =
   | { status: 'ambiguous'; query: string; candidates: SteamProfile[] }
 
 export function formatBatchRanks(items: BatchRankItem[], ranks: RankAsset[]): string {
-  const lines = ['【批量段位】']
+  const lines = ['【批量查询】']
   for (const item of items) {
     if (item.status === 'notFound') {
       lines.push(`- ${safe(item.query)}：未找到玩家`)
@@ -710,12 +755,12 @@ export function formatBindingStatus(view: {
   const lines = ['【Steam 绑定】']
   if (view.userKey) lines.push(`用户标识：${safe(view.userKey)}`)
   if (view.accountId === undefined) {
-    lines.push('当前未绑定 Steam 账户。', '绑定：bind 玩家', '示例：bind 76561199741257120')
+    lines.push('当前未绑定 Steam 账户。', '用法：绑定 玩家', '示例：绑定 76561199741257120')
     return lines.join('\n')
   }
   const name = view.player?.profile?.personaname
   lines.push(`当前绑定：${name ? `${safe(name)}（SteamID3：${view.accountId}）` : `SteamID3：${view.accountId}`}`)
-  lines.push('修改：bind 玩家｜解除：unbind')
+  lines.push('修改：绑定 玩家｜解除：解绑')
   return lines.join('\n')
 }
 
@@ -731,7 +776,7 @@ export function formatBindingSuccess(player: ResolvedPlayer, updated: boolean): 
 
 export function formatUnbindSuccess(accountId: number, name?: string): string {
   const target = name ? `${safe(name)}（SteamID3：${accountId}）` : `SteamID3：${accountId}`
-  return `【Steam 绑定】已解除绑定\n原绑定：${target}\n查询时请重新填写玩家或使用 bind 绑定。`
+  return `【Steam 绑定】已解除绑定\n原绑定：${target}\n可直接查询玩家，也可以发送“绑定 玩家”重新绑定。`
 }
 
 export interface RoomSummary {
@@ -798,11 +843,11 @@ function roomSettingLines(room: RoomSummary): string[] {
 function roomActionExamples(room: RoomSummary): string[] {
   const code = safe(room.partyCode)
   return [
-    `- 查看信息：room-info ${code}`,
-    `- 让 Bot 准备：room-ready ${code}`,
-    `- 取消准备：room-unready ${code}`,
-    `- 开始比赛：room-start ${code}`,
-    `- 关闭房间：room-leave ${code}`,
+    `- 查看信息：房间信息 ${code}`,
+    `- 让 Bot 准备：准备 ${code}`,
+    `- 取消准备：取消准备 ${code}`,
+    `- 开始比赛：开始比赛 ${code}`,
+    `- 关闭房间：关闭房间 ${code}`,
   ]
 }
 
@@ -827,7 +872,7 @@ function roomDetailLines(room: RoomSummary, now: number): string[] {
     )
   }
   if (room.status === 'started' || room.status === 'finished') {
-    lines.push(room.matchId ? `对局 ID：${safe(room.matchId)}` : '对局 ID：暂不可用，可稍后使用 room-info 重试')
+    lines.push(room.matchId ? `对局 ID：${safe(room.matchId)}` : '对局 ID：暂不可用，可稍后使用 房间信息 重试')
   }
   if (room.status === 'expired') {
     lines.push('房间已超过 15 分钟有效期，机器人已自动离开。')
@@ -853,10 +898,10 @@ export function formatRoomCreated(room: RoomSummary, now = Date.now()): string {
     '',
     '使用步骤：',
     `1. 游戏内进入 自定义比赛 → 输入房间码 ${code} 加入`,
-    `2. 房主开始比赛：room-start ${code}`,
-    `3. 查看房间信息：room-info ${code}`,
-    `4. 其他人可准备或取消准备：room-ready ${code} / room-unready ${code}`,
-    `5. 关闭房间：room-leave ${code}`,
+    `2. 房主开始比赛：开始比赛 ${code}`,
+    `3. 查看房间信息：房间信息 ${code}`,
+    `4. 其他人可准备或取消准备：准备 ${code} / 取消准备 ${code}`,
+    `5. 关闭房间：关闭房间 ${code}`,
   ].join('\n')
 }
 
@@ -869,10 +914,10 @@ export function formatRoomList(rooms: RoomSummary[], now = Date.now()): string {
     return [
       '当前没有自定义房间记录。',
       '创建示例：',
-      '- 默认房间：room-create',
-      '- 新加坡 8 人普通房：room-create --region 新加坡 --mode normal --min-roster 8',
-      '- 香港 12 人街头乱斗公开房：room-create --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes',
-      '查看完整说明：help room-create',
+      '- 默认房间：创建房间',
+      '- 新加坡 8 人普通房：创建房间 --region 新加坡 --mode normal --min-roster 8',
+      '- 香港 12 人街头乱斗公开房：创建房间 --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes',
+      '查看完整说明：帮助 创建房间',
     ].join('\n')
   }
   const lines = [`【我的自定义房间】共 ${rooms.length} 个`]
@@ -890,7 +935,7 @@ export function formatRoomList(rooms: RoomSummary[], now = Date.now()): string {
       lines.push(`   对局 ID：${safe(room.matchId)}`)
     }
   })
-  lines.push('查看详情：room-info 房间码', '准备/开始/关闭：room-ready 房间码｜room-start 房间码｜room-leave 房间码')
+  lines.push('查看详情：房间信息 房间码', '准备/开始/关闭：准备 房间码｜开始比赛 房间码｜关闭房间 房间码')
   return lines.join('\n')
 }
 
@@ -942,7 +987,7 @@ export function formatCustomRoomResult(
       const hero = player.hero_id === undefined
         ? EMPTY
         : heroMap.get(player.hero_id) ?? `英雄 ${player.hero_id}`
-      lines.push(`- ${who}｜${safe(hero)}｜KDA ${matchPlayerKda(player)}｜净资产 ${formatNumber(player.net_worth)}`)
+      lines.push(`- ${who}｜${safe(hero)}｜KDA ${kda(playerTotals(player))}｜净资产 ${formatNumber(player.net_worth)}`)
     }
   }
   return lines.join('\n')
@@ -964,9 +1009,9 @@ export function formatRoomAction(
   const lines = [`【自定义房间】${labels[outcome]}`, roomCodeLabel(room)]
   if (outcome === 'started') {
     if (details.matchId) {
-      lines.push(`对局 ID：${details.matchId}`, `稍后可使用 match ${details.matchId} 查询比赛详情。`)
+      lines.push(`对局 ID：${details.matchId}`, `稍后可使用 比赛 ${details.matchId} 查询比赛详情。`)
     } else {
-      lines.push('对局 ID：暂不可用，可稍后使用 room-info 重试。')
+      lines.push('对局 ID：暂不可用，可稍后使用 房间信息 重试。')
     }
     lines.push('比赛结束后会自动在本频道输出比赛结果并 @ 创建者。')
   } else if (outcome === 'left') {

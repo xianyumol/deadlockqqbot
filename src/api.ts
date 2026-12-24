@@ -4,9 +4,11 @@ import { join } from 'node:path'
 import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
 import { Context } from 'koishi'
 import { Config } from './config'
+import { compactUpgrades, icons, ItemSource, mapUpgrades, Upgrade } from './loadout'
+import { ReplayRecord, replayMessage } from './replay'
 import { DeadlockStorage } from './database'
 import { EndpointId, buildEndpointPath, resolveEndpoint } from './policy'
-import { SnapshotCache, SnapshotResult, SnapshotUnavailableError } from './snapshot'
+import { formatShanghaiDateTime, SnapshotCache, SnapshotResult, SnapshotUnavailableError } from './snapshot'
 import {
   Accolade,
   AccountRank,
@@ -376,6 +378,45 @@ export class DeadlockClient {
     return this.cache.daily(key, async () =>
       ensureArray(await this.request<T[]>(id, options), endpointLabel),
     )
+  }
+
+  async getItems(): Promise<ItemSource> {
+    return this.cache.memory('items:schinese', 60_000, async () => {
+      try {
+        const snapshot = await this.cache.ttl('items:schinese:v1', 3600_000, 7 * 86400_000, async () => {
+          const rows = await this.request<Upgrade[]>('E2', { params: { language: 'schinese' } })
+          return compactUpgrades(ensureArray(rows, '物品列表'))
+        })
+        const note = (snapshot.stale ? '更新失败 · 缓存 ' : 'Deadlock API · ') + formatShanghaiDateTime(snapshot.updatedAt)
+        return { gear: mapUpgrades(snapshot.data), note }
+      } catch {
+        this.ctx.logger.warn('物品接口暂不可用，使用随插件发布的图鉴。')
+        return { gear: icons.gear, note: '接口暂不可用 · 本地图鉴' }
+      }
+    })
+  }
+
+  async getReplay(id: string, steam = false) {
+    if (!/^[1-9]\d{0,19}$/.test(id) || BigInt(id) > 18446744073709551615n) {
+      throw new UserInputError('请输入有效比赛 ID，例如 回放 12345678。')
+    }
+    return this.cache.memory('demo:' + id + ':' + steam, 120_000, async () => {
+      let record: ReplayRecord
+      try {
+        record = await this.request<ReplayRecord>('N9', {
+          path: { match_id: id }, params: { disable_steam: !steam },
+        })
+      } catch (error) {
+        if (!(error instanceof DeadlockApiError)) throw error
+        if (error.status === 404 || (!steam && error.status === 500)) {
+          return steam ? '暂时查不到该比赛的回放。' : '暂时查不到回放，可尝试 回放 --steam ' + id
+        }
+        throw error
+      }
+      const message = await replayMessage(id, record)
+      return !steam && record && String(record.match_id) === id && !record.demo_url
+        ? message + '\n可尝试 回放 --steam ' + id : message
+    })
   }
 
   async getHeroes(): Promise<Hero[]> {

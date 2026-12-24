@@ -12,7 +12,9 @@ import {
   parseCrosshairSettingsInput,
 } from './crosshair'
 import { DeadlockStorage, RoomRecord } from './database'
-import { formatHelpCategory, formatHelpDetail, findHelpCategory, HELP_ENTRIES } from './help'
+import { christmasReport, ChristmasGroup } from './christmas'
+import type { Gear } from './loadout'
+import { aliasesFor, formatHelpCategory, formatHelpDetail, findHelpCategory, HELP_ENTRIES } from './help'
 import { HelpMenuController } from './help-menu'
 import { CensorSession, maskOutput } from './output-censor'
 import { canRespondToCommands } from './prefix'
@@ -30,7 +32,7 @@ import {
   formatBatchRanks,
   formatBindingStatus,
   formatBindingSuccess,
-  formatBuildItems,
+  buildItemsReport,
   formatCandidates,
   formatHealth,
   formatHeroBuilds,
@@ -41,8 +43,12 @@ import {
   formatLeaderboard,
   formatLiveIngest,
   formatLiveUrl,
-  formatMatch,
-  formatMatches,
+  formatReport,
+  matchReport,
+  MatchReport,
+  formatHistory,
+  historyReport,
+  HistoryReport,
   formatNpcDetail,
   formatNpcList,
   formatPlayer,
@@ -337,7 +343,7 @@ export function registerCommands(
         }
       }
       if (!binding) {
-        return '缺少玩家参数，且当前账号尚未绑定 Steam 账户。\n绑定：bind 玩家\n示例：bind 76561199741257120\n也可以直接填写玩家，例如 player 76561199741257120。'
+        return '缺少玩家参数，且当前账号尚未绑定 Steam 账户。\n用法：绑定 玩家\n示例：绑定 76561199741257120\n也可以直接填写玩家，例如 查询 76561199741257120。'
       }
       target = String(binding.accountId)
       fromBinding = true
@@ -352,10 +358,10 @@ export function registerCommands(
     return callback(resolution.player)
   }
 
-  async function withOptionalHero(
+  async function withOptionalHero<T>(
     name: string | undefined,
-    callback: (hero: Hero | undefined, heroes: Hero[]) => Promise<string>,
-  ): Promise<string> {
+    callback: (hero: Hero | undefined, heroes: Hero[]) => Promise<T>,
+  ): Promise<T | string> {
     const heroes = await client.getHeroes()
     if (!name?.trim()) return callback(undefined, heroes)
     const picked = pickHero(heroes, name)
@@ -375,7 +381,7 @@ export function registerCommands(
 
   function checkCrosshairCode(input: string | undefined): { code: string; preset?: BuiltinCrosshair } | string {
     const raw = input?.trim() ?? ''
-    if (!raw) return '请提供准星分享码、准星控制台命令或内置准星编号。\n示例：crosshair-decode 1'
+    if (!raw) return '请提供准星分享码、准星控制台命令或内置准星编号。\n示例：准星解码 1'
     const preset = findBuiltinCrosshair(raw)
     if (preset) return { code: preset.code, preset }
     if (/^(?:#|preset|预设|内置)?\s*\d+$/i.test(raw)) {
@@ -452,20 +458,39 @@ export function registerCommands(
     }
   }
 
+  // Mask names on the display models only, never on cached profiles or the item atlas.
+  function displayName(name: string) {
+    return censor ? h.unescape(maskOutput(safe(name), censor)) : name
+  }
+
   function executeQuery(
     session: Session | undefined,
-    query: () => Promise<string | { text: string; card?: PlayerCard; badge?: Buffer }>,
+    query: () => Promise<string | {
+      text: string; card?: PlayerCard; badge?: Buffer; match?: MatchReport; history?: HistoryReport; gear?: Gear[]
+      christmas?: { groups: ChristmasGroup[]; sourceNote: string }
+    }>,
     maxChunks?: number,
   ) {
     return execute(session, async () => {
       const result = await query()
-      const { text: original, card, badge } = typeof result === 'string' ? { text: result } : result
+      const { text: original, card, badge, match, history, gear, christmas } = typeof result === 'string' ? { text: result } : result
       const text = maskOutput(original, censor)
       if (!imageMode || !session || !text.startsWith('【')) return text
       try {
-        const { renderPlayer, renderQuery } = await import('./cards')
-        // 专用玩家卡会重新读取原始昵称，命中时改用已过滤的文字生成图片。
-        const png = card && text === original ? await renderPlayer(card) : await renderQuery(text, badge)
+        const { renderPlayer, renderQuery, renderHistory, renderChristmas } = await import('./cards')
+        // 若整条消息还有需过滤的内容，只使用最终的安全文本绘图。
+        let png: Buffer
+        if (christmas && text === original) {
+          png = await renderChristmas(christmas.groups, christmas.sourceNote)
+        } else if (match?.count && text === original) {
+          png = await (await import('./match-card')).renderMatch(match)
+        } else if (history && text === original) {
+          png = await renderHistory(history)
+        } else if (card && text === original) {
+          png = await renderPlayer(card)
+        } else {
+          png = await renderQuery(text, badge, gear)
+        }
         const ids = await session.send(h.image(png, 'image/png'))
         if (ids?.length) return ''
         ctx.logger.warn('图片未收到适配器发送确认，已回退到文字。')
@@ -628,16 +653,16 @@ export function registerCommands(
     if (keyword) {
       const normalized = keyword.toUpperCase()
       const match = rooms.find(room => room.partyCode.toUpperCase() === normalized)
-      if (!match) return `未找到当前账号名下的房间“${safe(keyword)}”。\n查看自己的房间：room-info`
+      if (!match) return `未找到当前账号名下的房间“${safe(keyword)}”。\n查看自己的房间：房间信息`
       if (match.status === 'expired' || match.status === 'left' || match.status === 'finished') {
         const label = match.status === 'expired' ? '过期' : match.status === 'finished' ? '结束' : '关闭'
-        return `房间 ${safe(match.partyCode)} 已${label}，无法继续操作。\n创建新房间：room-create`
+        return `房间 ${safe(match.partyCode)} 已${label}，无法继续操作。\n创建新房间：创建房间`
       }
       return match
     }
     const active = rooms.filter(statusActive)
     if (!active.length) {
-      return '当前没有进行中的自定义房间。\n创建房间：room-create\n查看记录：room-info'
+      return '当前没有进行中的自定义房间。\n新建：创建房间\n查看记录：房间信息'
     }
     return active[0]
   }
@@ -716,10 +741,11 @@ export function registerCommands(
   const defaultMatchCount = Math.min(config.defaultMatchCount, config.maxMatchCount)
 
   ctx.command('help [command:string]', '查看分类帮助或单条指令用法', { authority: 0 })
-    .usage('不带参数显示分类菜单，回复序号后再弹出对应指令；带指令名查看单条用法，例如 help player。')
-    .example('help')
-    .example('help 2')
-    .example('help player')
+    .alias(...aliasesFor('help'))
+    .usage('不带参数显示分类菜单，回复序号后再弹出对应指令；带指令名查看单条用法，例如 帮助 查询。')
+    .example('帮助')
+    .example('帮助 2')
+    .example('帮助 查询')
     .action(async ({ session }, command) => {
       if (!command?.trim()) helpMenu?.open(session)
       const category = findHelpCategory(command)
@@ -728,14 +754,16 @@ export function registerCommands(
     })
 
   ctx.command('admins', '查看机器人管理员')
-    .alias('管理员')
+    .alias(...aliasesFor('admins'))
+
     .action(({ session }) => executeQuery(session, async () => {
       const admins = [...new Set((config.roomAdmins ?? []).map(id => id.trim()).filter(Boolean))]
       return ['【机器人管理员】', ...(admins.length ? admins.map(id => safe(id)) : ['暂未设置管理员'])].join('\n')
     }, Infinity))
 
   if (broadcast) ctx.command('broadcast <message:text>', '向机器人所在群发送公告')
-    .alias('群发')
+    .alias(...aliasesFor('broadcast'))
+
     .action(({ session }, message) => execute(session, async () => {
       if (!isAdmin(session)) return '仅机器人管理员可以群发。'
       const content = h.select(message || '', 'text').map(element => element.attrs.content).join('').trim()
@@ -744,16 +772,18 @@ export function registerCommands(
     }))
 
   if (patches) ctx.command('patch [page:posint]', '查看最新 Deadlock 更新日志')
-    .alias('patches')
-    .usage('先检查是否有新公告。更新日志默认显示第 1 页，后续可使用 patch 2 查看。')
-    .example('patch')
-    .example('patch 2')
+    .alias(...aliasesFor('patch'))
+
+    .usage('先检查是否有新公告。更新日志默认显示第 1 页，后续可使用 更新 2 查看。')
+    .example('更新')
+    .example('更新 2')
     .action(({ session }, page = 1) => executeQuery(session, () => patches.query(page), Infinity))
 
   ctx.command('bind [query:text]', '绑定或查看本人 Steam 账户')
+    .alias(...aliasesFor('bind'))
     .usage('不带参数查看当前绑定和用户标识；带参数支持 SteamID3、SteamID64、[U:1:账号ID] 或昵称。')
-    .example('bind 76561199741257120')
-    .example('bind')
+    .example('绑定 76561199741257120')
+    .example('绑定')
     .action(async ({ session }, query) => execute(session, async () => {
       const user = userContext(session)
       if (!user) return '无法识别当前用户，暂时无法使用 Steam 绑定。'
@@ -773,22 +803,24 @@ export function registerCommands(
     }))
 
   ctx.command('unbind', '解除本人 Steam 账户绑定')
+    .alias(...aliasesFor('unbind'))
     .usage('解除后，未指定玩家的查询将无法使用默认绑定账户。')
-    .example('unbind')
+    .example('解绑')
     .action(async ({ session }) => execute(session, async () => {
       const user = userContext(session)
       if (!user) return '无法识别当前用户，暂时无法解除 Steam 绑定。'
       const binding = await storage.getBinding(user.key)
-      if (!binding) return '【Steam 绑定】当前未绑定 Steam 账户。\n绑定：bind 玩家'
+      if (!binding) return '【Steam 绑定】当前未绑定 Steam 账户。\n用法：绑定 玩家'
       const player = await loadBoundPlayer(binding.accountId)
       await storage.removeBinding(user.key)
       return formatUnbindSuccess(binding.accountId, player.profile?.personaname)
     }))
 
   const playerCommand = ctx.command('player [query:text]', '查看玩家资料')
+    .alias(...aliasesFor('player'))
     .usage('省略玩家时查询本人绑定账户。支持 SteamID3、SteamID64、Steam 社区链接或昵称。图片模式包含段位、常用英雄、最近排位荣誉和最常组队好友。')
-    .example('player 76561199741257120')
-    .example('player')
+    .example('查询 76561199741257120')
+    .example('查询')
     .action(({ session }, query) => executeQuery(session, () => withPlayer(session, query, async player => {
       const id = player.accountId
       const rankPromise = client.getRank(id)
@@ -823,14 +855,17 @@ export function registerCommands(
           badge: badgeResult.status === 'fulfilled' ? badgeResult.value : undefined,
         },
       })
+      card.name = displayName(card.name)
+      card.mate = displayName(card.mate)
       return { card, text: formatCardText(card) }
     })))
 
-  if (imageMode) playerCommand.alias('rank')
+  if (imageMode) playerCommand.alias('rank', ...aliasesFor('rank'))
   else ctx.command('rank [query:text]', '查询玩家段位、胜率、爆头率和常用英雄')
-    .usage('省略玩家时查询本人绑定账户；自动附带常用英雄统计；展示胜率、爆头率（武器-强击伤害百分比）；玩家参数格式与 player 相同；未定级或暂无记录时会明确提示。')
-    .example('rank 76561199741257120')
-    .example('rank')
+    .alias(...aliasesFor('rank'))
+    .usage('省略玩家时查询本人绑定账户；自动附带常用英雄统计；展示胜率、爆头率（武器-强击伤害百分比）；玩家参数格式与 查询 相同；未定级或暂无记录时会明确提示。')
+    .example('段位 76561199741257120')
+    .example('段位')
     .action(({ session }, query) => executeImage(session, () => withPlayer(session, query, async player => {
       const [rankResult, ranksResult, heroStatsResult, heroesResult] = await Promise.allSettled([
         client.getRank(player.accountId),
@@ -851,16 +886,17 @@ export function registerCommands(
     })))
 
   ctx.command('ranks [queries:text]', '批量查询玩家段位')
+    .alias(...aliasesFor('ranks'))
     .usage('用逗号分隔最多 5 个 SteamID3、SteamID64 或昵称；省略参数时查询本人绑定账户。')
-    .example('ranks 76561199741257120')
-    .example('ranks')
+    .example('批量查询 76561199741257120')
+    .example('批量查询')
     .action(({ session }, queries) => executeQuery(session, async () => {
       let keywords = (queries ?? '').split(/[,，]/).map(value => value.trim()).filter(Boolean)
       if (!keywords.length) {
         const user = userContext(session)
         const binding = user ? await storage.getBinding(user.key) : undefined
         if (!binding) {
-          return '缺少玩家参数，且当前账号尚未绑定 Steam 账户。\n绑定：bind 玩家\n示例：ranks 76561199741257120'
+          return '缺少玩家参数，且当前账号尚未绑定 Steam 账户。\n用法：绑定 玩家\n示例：批量查询 76561199741257120'
         }
         keywords = [String(binding.accountId)]
       }
@@ -897,33 +933,55 @@ export function registerCommands(
     }))
 
   ctx.command('matches [query:text]', '查询玩家近期比赛')
+    .alias(...aliasesFor('matches'))
     .usage('省略玩家时查询本人绑定账户；选项 -n 指定返回条数并需写在玩家参数前；默认 5 场，受 maxMatchCount 限制。')
     .option('count', '-n <count:posint> 返回条数', { fallback: defaultMatchCount })
-    .example('matches -n 3 76561199741257120')
-    .example('matches')
+    .example('战绩 -n 3 76561199741257120')
+    .example('战绩')
     .action(async ({ session, options }, query) => executeQuery(session, () => withPlayer(session, query, async player => {
       const requestedCount = options?.count ?? defaultMatchCount
       if (requestedCount > config.maxMatchCount) return `一次最多查询 ${config.maxMatchCount} 场比赛。`
       const [history, heroes] = await Promise.all([client.getMatchHistory(player.accountId), client.getHeroes()])
       const matches = [...history].sort((a, b) => b.start_time - a.start_time).slice(0, requestedCount)
       if (!matches.length) return '暂无已收录的比赛记录。非 API 机器人 Steam 好友的账号可能存在数据延迟。'
-      return formatMatches(player, matches, heroes)
+      const report = historyReport(player, matches, heroes)
+      if (imageMode) report.name = displayName(report.name)
+      return { text: formatHistory(report), history: report }
     })))
 
+  ctx.command('demo [matchId:string]', '获取比赛回放下载链接')
+    .alias(...aliasesFor('demo'))
+    .option('steam', '--steam 允许从 Steam 补查，消耗回源额度')
+    .example('回放 12345678')
+    .action(({ session, options }, matchId) => execute(session, async () => {
+      const message = await client.getReplay(matchId ?? '', !!options?.steam)
+      return safe(message)
+    }))
+
   ctx.command('match <matchId:string>', '查询单场比赛详情')
-    .usage('按队伍显示玩家昵称、SteamID3、英雄和击杀/死亡/助攻。首次查询可能需要等待 API 返回数据。')
-    .example('match 12345678')
+    .alias(...aliasesFor('match'))
+    .usage('按阵营查看玩家、英雄、击杀/死亡/助攻、伤害、治疗和终局出装。首次查询可能需要等待 API 返回数据。')
+    .example('比赛 12345678')
     .action(async ({ session }, matchId) => executeQuery(session, async () => {
       if (!/^[1-9]\d{0,31}$/.test(matchId)) return '比赛 ID 必须是正整数。'
       const [metadata, heroes] = await Promise.all([client.getMatchMetadata(matchId), client.getHeroes().catch(() => [])])
       const ids = matchParticipants(metadata).flatMap(player => player.account_id ? [player.account_id] : [])
-      return formatMatch(matchId, metadata, heroes, await profileNames(ids))
+      const hasItems = matchParticipants(metadata).some(player => player.items?.length)
+      const [names, items] = await Promise.all([profileNames(ids), hasItems ? client.getItems() : undefined])
+      const match = matchReport(matchId, metadata, heroes, names, items?.gear)
+      if (imageMode) {
+        for (const { members } of match.teams) {
+          for (const row of members) row.name = displayName(row.name)
+        }
+      }
+      return { text: formatReport(match), match }
     }, Infinity))
 
   ctx.command('hero-stats [query:text]', '查询玩家常用英雄统计')
+    .alias(...aliasesFor('hero-stats'))
     .usage('省略玩家时查询本人绑定账户；输出按场次排序，最多显示 5 名英雄。')
-    .example('hero-stats 76561199741257120')
-    .example('hero-stats')
+    .example('常用英雄 76561199741257120')
+    .example('常用英雄')
     .action(async ({ session }, query) => executeQuery(session, () => withPlayer(session, query, async player => {
       const [stats, heroes] = await Promise.all([client.getHeroStats(player.accountId), client.getHeroes()])
       if (!stats.data.length) return '暂无该玩家的英雄统计数据。'
@@ -931,10 +989,11 @@ export function registerCommands(
     })))
 
   ctx.command('leaderboard [region:string]', '查询地区或英雄排行榜')
+    .alias(...aliasesFor('leaderboard'))
     .usage('地区可选 Europe、Asia、NAmerica、SAmerica、Oceania；指定英雄时使用 --hero 英雄名。')
     .option('hero', '--hero <name:string> 英雄名称')
-    .example('leaderboard Asia')
-    .example('leaderboard Asia --hero 亚伯拉姆斯')
+    .example('排行榜 Asia')
+    .example('排行榜 Asia --hero 亚伯拉姆斯')
     .action(async ({ session, options }, region = 'Asia') => executeQuery(session, async () => {
       const normalized = REGIONS.find(item => item.toLocaleLowerCase() === region.toLocaleLowerCase())
       if (!normalized) return `地区无效，可选：${REGIONS.join('、')}。`
@@ -951,32 +1010,41 @@ export function registerCommands(
     }))
 
   ctx.command('rank-distribution', '查看各段位对局和玩家分布')
+    .alias(...aliasesFor('rank-distribution'))
     .usage('数据每天更新一次，显示各段位的对局数和独立玩家数。')
     .action(({ session }) => executeQuery(session, async () => {
       const [distribution, ranks] = await Promise.all([client.getBadgeDistribution(), client.getRanks()])
       return formatRankDistribution(distribution, ranks)
     }))
 
+  ctx.command('christmas [filter:text]', '查看圣诞物品图鉴')
+    .alias(...aliasesFor('christmas'))
+    .example('圣诞物品 武器 800')
+    .action(({ session }, filter) => executeQuery(session, async () => christmasReport(filter, await client.getItems()), Infinity))
+
   ctx.command('build-items [name:text]', '查看英雄构筑中的常用物品统计')
+    .alias(...aliasesFor('build-items'))
     .usage('可指定英雄名；不指定时统计全部英雄。数据每天更新一次。')
-    .example('build-items 亚伯拉姆斯')
+    .example('出装 亚伯拉姆斯')
     .action(async ({ session }, name) => executeQuery(session, () => withOptionalHero(name, async hero => {
-      const result = await client.getBuildItemStats(hero?.id)
-      return formatBuildItems(result, hero)
+      const [result, items] = await Promise.all([client.getBuildItemStats(hero?.id), client.getItems()])
+      return buildItemsReport(result, hero, items.gear)
     })))
 
   ctx.command('hero-builds [name:text]', '查看英雄构筑表现')
+    .alias(...aliasesFor('hero-builds'))
     .usage('可指定英雄名；显示场次最多的 5 套构筑，数据每天更新一次。')
-    .example('hero-builds 亚伯拉姆斯')
+    .example('英雄构筑 亚伯拉姆斯')
     .action(async ({ session }, name) => executeQuery(session, () => withOptionalHero(name, async (hero, heroes) => {
       const result = await client.getHeroBuildStats(hero?.id)
       return formatHeroBuilds(result, heroes, hero)
     })))
 
   ctx.command('counters <name:text>', '查看英雄对位数据')
+    .alias(...aliasesFor('counters'))
     .usage('必须提供英雄名；可用 --enemy 英雄名 查看指定对位。数据每天更新一次。')
     .option('enemy', '--enemy <name:string> 对手英雄名')
-    .example('counters --enemy 黑爪 亚伯拉姆斯')
+    .example('英雄对位 --enemy 黑爪 亚伯拉姆斯')
     .action(async ({ session, options }, name) => executeQuery(session, async () => {
       if (!name?.trim()) return '请提供英雄名。\n示例：counters 亚伯拉姆斯'
       const heroes = await client.getHeroes()
@@ -993,10 +1061,11 @@ export function registerCommands(
     }))
 
   ctx.command('lane-matchups <name:text>', '查看双人路对线组合数据')
-    .usage('使用 lane-matchups --enemy 敌方英雄1,敌方英雄2 [--lane 分路编号] 我方英雄1,我方英雄2。数据每天更新一次。')
+    .alias(...aliasesFor('lane-matchups'))
+    .usage('使用 对线组合 --enemy 敌方英雄1,敌方英雄2 [--lane 分路编号] 我方英雄1,我方英雄2。数据每天更新一次。')
     .option('enemy', '--enemy <names:string> 敌方两名英雄，逗号分隔')
     .option('lane', '--lane <lane:string> 分路编号')
-    .example('lane-matchups --enemy 黑爪,暗影 亚伯拉姆斯,奇点')
+    .example('对线组合 --enemy 黑爪,暗影 亚伯拉姆斯,奇点')
     .action(async ({ session, options }, names) => executeQuery(session, async () => {
       const enemyNames = options?.enemy
       if (!enemyNames?.trim()) return '缺少敌方英雄。\n用法：lane-matchups 我方英雄1,我方英雄2 --enemy 敌方英雄1,敌方英雄2'
@@ -1015,8 +1084,9 @@ export function registerCommands(
     }))
 
   ctx.command('hero-rank [metric:string]', '查看英雄指标榜单')
+    .alias(...aliasesFor('hero-rank'))
     .usage(`指标可选：${METRIC_NAMES}；默认胜率。数据每天更新一次。`)
-    .example('hero-rank 胜率')
+    .example('英雄榜 胜率')
     .action(async ({ session }, input) => executeQuery(session, async () => {
       const metric = resolveMetric(input, 'winrate')
       if (typeof metric === 'string') return metric
@@ -1025,10 +1095,11 @@ export function registerCommands(
     }))
 
   ctx.command('top-players [metric:string]', '查看玩家指标榜单')
+    .alias(...aliasesFor('top-players'))
     .usage(`指标可选：${METRIC_NAMES}；默认段位。可用 --hero 英雄名 筛选。数据每天更新一次。`)
     .option('hero', '--hero <name:string> 英雄名称')
-    .example('top-players 胜率')
-    .example('top-players --hero 亚伯拉姆斯 胜率')
+    .example('玩家榜 胜率')
+    .example('玩家榜 --hero 亚伯拉姆斯 胜率')
     .action(async ({ session, options }, input) => executeQuery(session, async () => {
       const metric = resolveMetric(input, 'rank')
       if (typeof metric === 'string') return metric
@@ -1046,8 +1117,9 @@ export function registerCommands(
     }))
 
   ctx.command('accolade <query:text>', '查询荣誉说明')
+    .alias(...aliasesFor('accolade'))
     .usage('可填写荣誉名称或数字 ID。')
-    .example('accolade kills')
+    .example('荣誉 kills')
     .action(async ({ session }, query) => executeQuery(session, async () => {
       if (!query?.trim()) return '请提供荣誉名称或 ID。'
       const value = query.trim()
@@ -1058,10 +1130,11 @@ export function registerCommands(
     }))
 
   ctx.command('npc [name:text]', '查看 NPC、野怪和首领资料')
+    .alias(...aliasesFor('npc'))
     .usage('不带名称时分页列出单位；带名称查看生命、移速、赏金等资料。')
     .option('page', '-p <page:posint> 列表页码', { fallback: 1 })
-    .example('npc')
-    .example('npc 名称')
+    .example('野怪')
+    .example('野怪 名称')
     .action(async ({ session, options }, name) => executeQuery(session, async () => {
       const npcs = await client.getNpcUnits()
       if (!name?.trim()) return formatNpcList(npcs, options?.page ?? 1)
@@ -1081,21 +1154,24 @@ export function registerCommands(
     }))
 
   ctx.command('seasons', '查看排位赛季信息')
+    .alias(...aliasesFor('seasons'))
     .usage('显示赛季类型、定级要求、最低胜场、允许组队人数和时间区间。')
     .action(({ session }) => executeQuery(session, async () => {
       return formatRankedSeasons(await client.getRankedSeasons())
     }))
 
   ctx.command('api-status', '查看 Deadlock API 服务状态')
+    .alias(...aliasesFor('api-status'))
     .usage('显示 ClickHouse、数据库连接池和 Redis 是否正常。')
     .action(({ session }) => executeQuery(session, async () => {
       return formatHealth(await client.getHealth())
     }))
 
   ctx.command('enemies [query:text]', '查看玩家常遇到的对手')
+    .alias(...aliasesFor('enemies'))
     .usage('省略玩家时查询本人绑定账户；显示交手次数最多的 5 名对手；数据每天更新一次。')
-    .example('enemies 76561199741257120')
-    .example('enemies')
+    .example('对手 76561199741257120')
+    .example('对手')
     .action(async ({ session }, query) => executeQuery(session, () => withPlayer(session, query, async player => {
       const result = await client.getEnemyStats(player.accountId)
       const ids = [...result.data].sort((a, b) => b.matches_played - a.matches_played).slice(0, 5)
@@ -1105,10 +1181,11 @@ export function registerCommands(
     })))
 
   ctx.command('mates [query:text]', '查看玩家常组队的队友')
+    .alias(...aliasesFor('mates'))
     .usage('省略玩家时查询本人绑定账户；显示同队次数最多的 5 名队友；--party 仅统计同队 Steam 好友。数据每天更新一次。')
     .option('party', '--party 仅统计同队 Steam 好友')
-    .example('mates 76561199741257120')
-    .example('mates --party')
+    .example('队友 76561199741257120')
+    .example('队友 --party')
     .action(async ({ session, options }, query) => executeQuery(session, () => withPlayer(session, query, async player => {
       const party = Boolean(options?.party)
       const result = await client.getMateStats(player.accountId, party)
@@ -1119,12 +1196,13 @@ export function registerCommands(
     })))
 
   ctx.command('crosshair-image <code:text>', '将准星分享码渲染为 PNG 图片')
+    .alias(...aliasesFor('crosshair-image'))
     .usage('准星码可以是游戏内复制的 DL.… 分享码、准星控制台命令，或内置准星编号 1-4；选项写在准星码前。')
     .option('height', '--height <height:posint> 屏幕高度像素，480-4320，默认 1080')
     .option('scale', '--scale <scale:posint> 放大倍率，1-16，默认 1')
-    .example('crosshair-image DL.xxxx')
-    .example('crosshair-image 1')
-    .example('crosshair-image --height 1080 --scale 4 DL.xxxx')
+    .example('准星图片 DL.xxxx')
+    .example('准星图片 1')
+    .example('准星图片 --height 1080 --scale 4 DL.xxxx')
     .action(({ session, options }, code) => executeImage(session, async () => {
       const checked = checkCrosshairCode(code)
       if (typeof checked === 'string') return checked
@@ -1140,14 +1218,15 @@ export function registerCommands(
       return {
         buffer,
         caption: formatCrosshairImageCaption('code', render.height, render.scale, checked.preset?.label),
-        fallbackHint: '可使用 crosshair-decode 查看准星参数。',
+        fallbackHint: '可使用 准星解码 查看准星参数。',
       }
     }))
 
   ctx.command('crosshair-decode <code:text>', '将准星分享码解码为设置参数')
+    .alias(...aliasesFor('crosshair-decode'))
     .usage('支持 DL.… 分享码、准星控制台命令或内置准星编号 1-4；输出中文设置摘要。')
-    .example('crosshair-decode DL.xxxx')
-    .example('crosshair-decode 1')
+    .example('准星解码 DL.xxxx')
+    .example('准星解码 1')
     .action(async ({ session }, code) => execute(session, async () => {
       const checked = checkCrosshairCode(code)
       if (typeof checked === 'string') return checked
@@ -1159,9 +1238,10 @@ export function registerCommands(
     }))
 
   ctx.command('crosshair-encode [settings:text]', '将准星设置编码为分享码')
-    .usage('使用 key=value 设置项，空格、分号或逗号分隔；省略项使用游戏默认值。可用项见 help crosshair-encode。')
-    .example('crosshair-encode dot_size=4 color_r=255 color_g=0 color_b=0')
-    .example('crosshair-encode')
+    .alias(...aliasesFor('crosshair-encode'))
+    .usage('使用 key=value 设置项，空格、分号或逗号分隔；省略项使用游戏默认值。可用项见 帮助 准星生成。')
+    .example('准星生成 dot_size=4 color_r=255 color_g=0 color_b=0')
+    .example('准星生成')
     .action(async ({ session }, input) => execute(session, async () => {
       const parsed = parseCrosshairSettingsInput(input)
       if (typeof parsed === 'string') return parsed
@@ -1173,11 +1253,12 @@ export function registerCommands(
     }))
 
   ctx.command('crosshair-preview [settings:text]', '将准星设置渲染为 PNG 预览图')
-    .usage('设置写法与 crosshair-encode 相同；选项写在设置前。')
+    .alias(...aliasesFor('crosshair-preview'))
+    .usage('设置写法与 准星生成 相同；选项写在设置前。')
     .option('height', '--height <height:posint> 屏幕高度像素，480-4320，默认 1080')
     .option('scale', '--scale <scale:posint> 放大倍率，1-16，默认 1')
-    .example('crosshair-preview dot_size=4 pip_gap=6')
-    .example('crosshair-preview --height 1080 --scale 4 color_r=255 color_g=0 color_b=0')
+    .example('准星预览 dot_size=4 pip_gap=6')
+    .example('准星预览 --height 1080 --scale 4 color_r=255 color_g=0 color_b=0')
     .action(({ session, options }, input) => executeImage(session, async () => {
       const render = parseRenderOptions(options)
       if (typeof render === 'string') return render
@@ -1193,26 +1274,28 @@ export function registerCommands(
       return {
         buffer,
         caption: formatCrosshairImageCaption('settings', render.height, render.scale),
-        fallbackHint: '可使用 crosshair-encode 生成分享码。',
+        fallbackHint: '可使用 准星生成 生成分享码。',
       }
     }))
 
   ctx.command('crosshair-presets [index:string]', '查看内置准星列表或完整分享码')
-    .usage('不带参数列出内置准星；带编号 1-4 查看完整分享码。内置准星可直接用编号传给 crosshair-decode 和 crosshair-image。')
-    .example('crosshair-presets')
-    .example('crosshair-presets 1')
+    .alias(...aliasesFor('crosshair-presets'))
+    .usage('不带参数列出内置准星；带编号 1-4 查看完整分享码。内置准星可直接用编号传给 准星解码 和 准星图片。')
+    .example('内置准星')
+    .example('内置准星 1')
     .action(({ session }, index) => execute(session, async () => formatBuiltinCrosshairDetail(index)))
 
   ctx.command('room-create', '创建自定义房间')
-    .usage('普通用户需先 bind 绑定 Steam 账户，并受房间数量和创建冷却限制；管理员白名单不受限制。可自定义地区、模式、最低人数、公开房间和随机分路。')
+    .alias(...aliasesFor('room-create'))
+    .usage('普通用户需先 绑定 Steam 账户，并受房间数量和创建冷却限制；管理员白名单不受限制。可自定义地区、模式、最低人数、公开房间和随机分路。')
     .option('region', '--region <region:string> 服务器地区，例如 新加坡、香港、日本、美西')
     .option('mode', '--mode <mode:string> 游戏模式：normal（普通）或 street_brawl（街头乱斗），默认 normal')
     .option('minRoster', '--min-roster <minRoster:posint> 最低人数，1-12')
     .option('public', '--public 创建公开房间')
     .option('randomLanes', '--random-lanes 随机分路')
-    .example('room-create')
-    .example('room-create --region 新加坡 --mode normal --min-roster 8')
-    .example('room-create --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes')
+    .example('创建房间')
+    .example('创建房间 --region 新加坡 --mode normal --min-roster 8')
+    .example('创建房间 --region 香港 --mode street_brawl --min-roster 12 --public --random-lanes')
     .action(async ({ session, options }) => execute(session, async () => {
       const user = userContext(session)
       if (!user) return '无法识别当前用户，无法创建自定义房间。'
@@ -1231,13 +1314,13 @@ export function registerCommands(
       if (!admin) {
         const binding = await storage.getBinding(user.key)
         if (!binding) {
-          return '创建自定义房间前请先绑定 Steam 账户。\n绑定：bind 玩家\n示例：bind 76561199741257120'
+          return '创建自定义房间前请先绑定 Steam 账户。\n用法：绑定 玩家\n示例：绑定 76561199741257120'
         }
         const rooms = await loadOwnedRooms(user.key)
         const active = rooms.filter(statusActive)
         if (active.length >= (config.roomMaxActive ?? 1)) {
           const room = active[0]
-          return `你已有进行中的自定义房间（房间码 ${safe(room.partyCode)}）。\n查看：room-info\n先关闭：room-leave ${safe(room.partyCode)}`
+          return `你已有进行中的自定义房间（房间码 ${safe(room.partyCode)}）。\n查看：房间信息\n先关闭：关闭房间 ${safe(room.partyCode)}`
         }
         const cooldown = config.roomCreateCooldown ?? 300000
         if (cooldown > 0 && rooms.length) {
@@ -1289,9 +1372,10 @@ export function registerCommands(
     }))
 
   ctx.command('room-info [code:string]', '查看自己的自定义房间')
-    .usage('不带房间码时查看当前有效房间；显示地区、模式、最低人数、公开房间、随机分路、有效期和对局 ID；管理员可查看多个房间，使用 room-info 房间码 选择。')
-    .example('room-info')
-    .example('room-info ABC123')
+    .alias(...aliasesFor('room-info'))
+    .usage('不带房间码时查看当前有效房间；显示地区、模式、最低人数、公开房间、随机分路、有效期和对局 ID；管理员可查看多个房间，使用 房间信息 房间码 选择。')
+    .example('房间信息')
+    .example('房间信息 ABC123')
     .action(async ({ session }, code) => execute(session, async () => {
       const user = userContext(session)
       if (!user) return '无法识别当前用户。'
@@ -1304,7 +1388,7 @@ export function registerCommands(
       if (keyword) {
         const normalized = keyword.toUpperCase()
         const room = rooms.find(item => item.partyCode.toUpperCase() === normalized)
-        if (!room) return `未找到当前账号名下的房间“${safe(keyword)}”。\n查看自己的房间：room-info`
+        if (!room) return `未找到当前账号名下的房间“${safe(keyword)}”。\n查看自己的房间：房间信息`
         return formatRoomDetail(roomSummary(room))
       }
       const active = rooms.filter(statusActive)
@@ -1315,9 +1399,10 @@ export function registerCommands(
     }))
 
   ctx.command('room-ready [code:string]', '让自定义房间 Bot 准备')
+    .alias(...aliasesFor('room-ready'))
     .usage('默认操作最新有效房间；带房间码可指定自己的房间。')
-    .example('room-ready')
-    .example('room-ready ABC123')
+    .example('准备')
+    .example('准备 ABC123')
     .action(({ session }, code) => execute(session, () => withOwnedRoom(session, code, async room => {
       await client.readyCustomRoom(room.lobbyId)
       const updated = await updateRoomStatus(room, 'ready')
@@ -1325,9 +1410,10 @@ export function registerCommands(
     })))
 
   ctx.command('room-unready [code:string]', '取消自定义房间 Bot 准备')
+    .alias(...aliasesFor('room-unready'))
     .usage('默认操作最新有效房间；带房间码可指定自己的房间。')
-    .example('room-unready')
-    .example('room-unready ABC123')
+    .example('取消准备')
+    .example('取消准备 ABC123')
     .action(({ session }, code) => execute(session, () => withOwnedRoom(session, code, async room => {
       await client.unreadyCustomRoom(room.lobbyId)
       const updated = await updateRoomStatus(room, 'unready')
@@ -1335,9 +1421,10 @@ export function registerCommands(
     })))
 
   ctx.command('room-start [code:string]', '开始自定义房间比赛')
+    .alias(...aliasesFor('room-start'))
     .usage('默认操作最新有效房间；带房间码可指定自己的房间。开始后尝试获取对局 ID，比赛结束后自动推送结果。')
-    .example('room-start')
-    .example('room-start ABC123')
+    .example('开始比赛')
+    .example('开始比赛 ABC123')
     .action(({ session }, code) => execute(session, () => withOwnedRoom(session, code, async room => {
       await client.startCustomRoom(room.lobbyId)
       let updated = await updateRoomStatus(room, 'started')
@@ -1354,9 +1441,10 @@ export function registerCommands(
     })))
 
   ctx.command('room-leave [code:string]', '让 Bot 离开自定义房间')
+    .alias(...aliasesFor('room-leave'))
     .usage('默认操作最新有效房间；带房间码可指定自己的房间。离开后本地房间关闭。')
-    .example('room-leave')
-    .example('room-leave ABC123')
+    .example('关闭房间')
+    .example('关闭房间 ABC123')
     .action(({ session }, code) => execute(session, () => withOwnedRoom(session, code, async room => {
       await client.leaveCustomRoom(room.lobbyId)
       const updated = await updateRoomStatus(room, 'left')
@@ -1364,10 +1452,11 @@ export function registerCommands(
     })))
 
   ctx.command('live-url [target:string]', '查询比赛直播地址')
+    .alias(...aliasesFor('live-url'))
     .usage('参数可以是比赛 ID 或自己的自定义房间码；省略时使用自己最新开始的自定义房间。需要直播地址已由玩家或赛事方上报。')
-    .example('live-url 12345678')
-    .example('live-url CODE1')
-    .action(({ session }, target) => executeQuery(session, async () => {
+    .example('比赛直播 12345678')
+    .example('比赛直播 CODE1')
+    .action(({ session }, target) => execute(session, async () => {
       const resolved = await resolveLiveTarget(session, target)
       if (typeof resolved === 'string') return resolved
       const live = await client.getLiveUrl(resolved.matchId)
@@ -1375,9 +1464,10 @@ export function registerCommands(
     }))
 
   ctx.command('live-publish <url:string> [target:string]', '上报比赛直播地址')
+    .alias(...aliasesFor('live-publish'))
     .usage('通过 N4 上报直播地址，记录保留 1 小时，比赛仍在进行时请定期重新上报；目标可以是比赛 ID 或自己的自定义房间码，省略时使用自己最新开始的自定义房间。')
-    .example('live-publish https://example.com/live 12345678')
-    .example('live-publish https://example.com/live CODE1')
+    .example('上报直播 https://example.com/live 12345678')
+    .example('上报直播 https://example.com/live CODE1')
     .action(({ session }, url, target) => execute(session, async () => {
       const broadcastUrl = normalizeBroadcastUrl(url)
       if (!/^https?:\/\//i.test(broadcastUrl)) return broadcastUrl

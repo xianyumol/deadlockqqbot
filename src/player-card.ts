@@ -15,7 +15,7 @@ export interface PlayerCard {
   games: string
   activity: string
   updated: string
-  heroes: Array<{ name: string; games: string; rate: string; kda: string; last: string; ratio: number }>
+  heroes: Array<{ id: number; name: string; games: string; rate: string; kda: string; last: string; ratio: number }>
   heroStatus: string
   recent: string
   date: string
@@ -42,6 +42,7 @@ function topHeroes(rows: HeroStats[], heroes: Hero[]) {
     const count = row.matches_played
     const ratio = count ? row.wins / count : 0
     return {
+      id: row.hero_id,
       name: singleLine(names.get(row.hero_id) ?? `英雄 ${row.hero_id}`),
       games: `${formatNumber(count)} 场 · ${formatNumber(row.wins)} 胜`,
       rate: count ? formatPercentRate(ratio) : '—',

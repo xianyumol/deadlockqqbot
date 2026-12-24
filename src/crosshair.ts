@@ -90,8 +90,8 @@ export function formatBuiltinCrosshairDetail(indexInput?: string): string {
     `【${found.label}】`,
     '分享码：',
     found.code,
-    `查看设置：crosshair-decode ${found.index}`,
-    `渲染图片：crosshair-image ${found.index}`,
+    `查看设置：准星解码 ${found.index}`,
+    `渲染图片：准星图片 ${found.index}`,
   ].join('\n')
 }
 
@@ -101,7 +101,7 @@ export function formatBuiltinCrosshairList(): string {
     const preview = item.code.length > 28 ? `${item.code.slice(0, 28)}…` : item.code
     lines.push(`${item.index}. ${item.label}｜${preview}`)
   }
-  lines.push('查看设置：crosshair-decode 编号｜渲染图片：crosshair-image 编号｜完整分享码：crosshair-presets 编号')
+  lines.push('查看设置：准星解码 编号｜渲染图片：准星图片 编号｜完整分享码：内置准星 编号')
   return lines.join('\n')
 }
 
@@ -123,7 +123,7 @@ export function parseCrosshairSettingsInput(input: string | undefined): Crosshai
   for (const token of tokens) {
     const index = token.search(/[=＝]/)
     if (index <= 0 || index === token.length - 1) {
-      return `参数“${safe(token)}”格式应为 键=值，例如 dot_size=4。输入 help crosshair-encode 查看可用项。`
+      return `参数“${safe(token)}”格式应为 键=值，例如 dot_size=4。输入 帮助 准星生成 查看可用项。`
     }
     const key = token.slice(0, index).trim().toLocaleLowerCase()
     const rawValue = token.slice(index + 1).trim()
@@ -196,7 +196,7 @@ export function formatCrosshairSettings(settings: CrosshairSettings): string {
     `准星臂描边：粗细 ${numberText(settings.pip_outline_border)}｜间隔 ${numberText(settings.pip_outline_gap)}｜` +
       `不透明度 ${percent(settings.pip_outline_opacity)}`,
     `英雄专属：${boolText(settings.themed)}`,
-    '生成分享码：crosshair-encode 键=值',
+    '生成分享码：准星生成 键=值',
   ].join('\n')
 }
 
@@ -205,7 +205,7 @@ export function formatCrosshairCode(code: string): string {
     '【准星分享码】',
     safe(code),
     '在游戏 设置 → 准星 中导入。',
-    '查看图片预览：crosshair-image 准星码',
+    '查看图片预览：准星图片 准星码',
   ].join('\n')
 }
 

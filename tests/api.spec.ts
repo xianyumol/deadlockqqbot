@@ -7,6 +7,8 @@ import { DeadlockApiError, DeadlockClient, UserInputError, parseAccountId } from
 import { Config } from '../src/config'
 import { DeadlockStorage } from '../src/database'
 import { Hero, MatchMetadata } from '../src/types'
+import { replayMessage } from '../src/replay'
+import { christmasReport } from '../src/christmas'
 
 const config: Config = {
   apiKey: 'unit-test-key',
@@ -116,6 +118,46 @@ function createContext(handler: Handler) {
 }
 
 describe('Deadlock API', () => {
+  it('物品按 API 数据刷新并复用缓存，缺少翻译才使用本地图鉴', async () => {
+    let now = Date.now()
+    const harness = createContext((path, params) => {
+      assert.equal(path, '/v1/assets/items/by-type/upgrade')
+      assert.equal(params?.language, 'schinese')
+      return [{
+        type: 'upgrade', id: 382309054, name: '测试拉炮', item_slot_type: 'spirit',
+        image: 'https://assets-bucket.deadlock-api.com/items/seasonal/christmas/cracker.png',
+        item_tier: 3, is_active_item: true, cost: 3200,
+      }, { type: 'upgrade', id: 1998374645, name: 'upgrade_x', item_slot_type: 'spirit', item_tier: 1 }]
+    })
+    const client = new DeadlockClient(harness.ctx, config, { now: () => now })
+    const items = await client.getItems()
+    assert.equal(items.gear[1998374645].name, '秘术爆发')
+    assert.ok(items.gear[382309054].tile != null)
+    const result = christmasReport('元灵 主动 3200', items)
+    assert.ok(typeof result !== 'string' && result.text.includes('测试拉炮'))
+    now += 120000
+    await client.getItems()
+    assert.equal(harness.requests.length, 1)
+    now += 3600000
+    await client.getItems()
+    assert.equal(harness.requests.length, 2)
+  })
+
+  it('回放仅检查对应比赛的 Valve 下载地址，区分失效、成功和请求超时', async () => {
+    const record = { match_id: 99, demo_url: 'http://replay185.valve.net/1422450/99_123.dem.bz2' }
+    const success = await replayMessage('99', record, async (url, init) => {
+      assert.equal(url, record.demo_url)
+      assert.equal(init?.method, 'HEAD')
+      assert.equal(init?.redirect, 'manual')
+      return new Response(null, { status: 200 })
+    })
+    assert.ok(success.endsWith(record.demo_url) && !success.includes('无法验证'))
+    assert.match(await replayMessage('99', record, async () => new Response(null, { status: 404 })), /已失效/)
+    assert.match(await replayMessage('99', record, async () => { throw Error('timeout') }), /无法验证/)
+    assert.match(await replayMessage('98', record), /不符/)
+    assert.match(await replayMessage('99', { ...record, demo_url: 'https://example.com/a' }), /异常/)
+  })
+
   it('转换 SteamID3、SteamID64、SteamID3 括号格式和 Steam 社区个人资料链接', () => {
     assert.equal(parseAccountId('123'), 123)
     assert.equal(parseAccountId('[U:1:123]'), 123)

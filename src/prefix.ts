@@ -49,6 +49,6 @@ export function registerSlashPrefixCompatibility(ctx: Context) {
       return
     }
 
-    session.response = async () => `未找到指令“${h.escape(`/${token}`)}”。\n输入 help 查看分类菜单。`
+    session.response = async () => `未找到指令“${h.escape(`/${token}`)}”。\n输入 帮助 查看分类菜单。`
   })
 }

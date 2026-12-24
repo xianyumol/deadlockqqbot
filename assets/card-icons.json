@@ -1,0 +1,3512 @@
+{
+  "columns": 24,
+  "size": 80,
+  "portraits": {
+    "1": {
+      "tile": 4,
+      "abilities": [
+        491391007,
+        3516947824,
+        1593133799,
+        1142270357
+      ]
+    },
+    "2": {
+      "tile": 9,
+      "abilities": [
+        1065103387,
+        1074714947,
+        539192269,
+        2061574352
+      ]
+    },
+    "3": {
+      "tile": 14,
+      "abilities": [
+        537527508,
+        1796564033,
+        2048438176,
+        775377419
+      ]
+    },
+    "4": {
+      "tile": 19,
+      "abilities": [
+        715325746,
+        218284420,
+        3230530872,
+        1307289689
+      ]
+    },
+    "6": {
+      "tile": 24,
+      "abilities": [
+        4072270083,
+        2824119765,
+        715762406,
+        509856396
+      ]
+    },
+    "7": {
+      "tile": 29,
+      "abilities": [
+        1999680326,
+        4147641675,
+        1842576017,
+        2981692841
+      ]
+    },
+    "8": {
+      "tile": 34,
+      "abilities": [
+        3133377790,
+        2142734020,
+        1725685134,
+        3503044146
+      ]
+    },
+    "10": {
+      "tile": 39,
+      "abilities": [
+        58655583,
+        1366719170,
+        1128670012,
+        2917891787
+      ]
+    },
+    "11": {
+      "tile": 44,
+      "abilities": [
+        3760705623,
+        2031714424,
+        492030745,
+        249410288
+      ]
+    },
+    "12": {
+      "tile": 49,
+      "abilities": [
+        18921423,
+        1963397252,
+        2351041382,
+        3826390464
+      ]
+    },
+    "13": {
+      "tile": 54,
+      "abilities": [
+        2948410412,
+        2414191464,
+        1080948381,
+        731943444
+      ]
+    },
+    "14": {
+      "tile": 59,
+      "abilities": [
+        1235098866,
+        2240607294,
+        4179229681,
+        3190606822
+      ]
+    },
+    "15": {
+      "tile": 64,
+      "abilities": [
+        3089858203,
+        2521902222,
+        1928108461,
+        3832675871
+      ]
+    },
+    "16": {
+      "tile": 69,
+      "abilities": [
+        4131517918,
+        1426567660,
+        1009029159,
+        2054144742
+      ]
+    },
+    "17": {
+      "tile": 74,
+      "abilities": [
+        548943648,
+        3452399392,
+        512733154,
+        3242902780
+      ]
+    },
+    "18": {
+      "tile": 79,
+      "abilities": [
+        1454278799,
+        2406758797,
+        1914797280,
+        1917840730
+      ]
+    },
+    "19": {
+      "tile": 84,
+      "abilities": [
+        2460791803,
+        1458044103,
+        1537272748,
+        1835738020
+      ]
+    },
+    "20": {
+      "tile": 89,
+      "abilities": [
+        4111222521,
+        1531378655,
+        3642273386,
+        1247583368
+      ]
+    },
+    "25": {
+      "tile": 94,
+      "abilities": [
+        2656490109,
+        2751689917,
+        1656913918,
+        2702908623
+      ]
+    },
+    "27": {
+      "tile": 99,
+      "abilities": [
+        3255651252,
+        2566573207,
+        2366960452,
+        3319782965
+      ]
+    },
+    "31": {
+      "tile": 104,
+      "abilities": [
+        3561817145,
+        2670099061,
+        519124136,
+        397010810
+      ]
+    },
+    "35": {
+      "tile": 109,
+      "abilities": [
+        3247040238,
+        3788152387,
+        1020817390,
+        4206531918
+      ]
+    },
+    "50": {
+      "tile": 114,
+      "abilities": [
+        938149308,
+        1976701714,
+        3747867012,
+        2954330093
+      ]
+    },
+    "52": {
+      "tile": 119,
+      "abilities": [
+        3733594387,
+        1336069669,
+        2221949202,
+        2604653402
+      ]
+    },
+    "58": {
+      "tile": 124,
+      "abilities": [
+        645773760,
+        3428732129,
+        1469918191,
+        1594727071
+      ]
+    },
+    "60": {
+      "tile": 129,
+      "abilities": [
+        3156905386,
+        12456023,
+        2142213586,
+        191022746
+      ]
+    },
+    "63": {
+      "tile": 134,
+      "abilities": [
+        193508101,
+        2398133749,
+        1233782561,
+        3379486147
+      ]
+    },
+    "64": {
+      "tile": 139,
+      "abilities": [
+        3120550633,
+        1264175662,
+        1033019133,
+        1168182161
+      ]
+    },
+    "65": {
+      "tile": 144,
+      "abilities": [
+        911307831,
+        1764146857,
+        11154161,
+        2918874166
+      ]
+    },
+    "66": {
+      "tile": 149,
+      "abilities": [
+        2043074967,
+        3727084744,
+        1472593493,
+        3493884851
+      ]
+    },
+    "67": {
+      "tile": 154,
+      "abilities": [
+        604448162,
+        3553292912,
+        3054993162,
+        1841901343
+      ]
+    },
+    "69": {
+      "tile": 159,
+      "abilities": [
+        103496908,
+        109766091,
+        1719512318,
+        1703045691
+      ]
+    },
+    "72": {
+      "tile": 164,
+      "abilities": [
+        1841661392,
+        1792773251,
+        3296031213,
+        3762861984
+      ]
+    },
+    "76": {
+      "tile": 169,
+      "abilities": [
+        3214055642,
+        2001589780,
+        629925354,
+        4110547059
+      ]
+    },
+    "77": {
+      "tile": 174,
+      "abilities": [
+        725153709,
+        2006773718,
+        147493976,
+        494112189
+      ]
+    },
+    "78": {
+      "tile": 179,
+      "abilities": [
+        2603013853,
+        1904698842,
+        374042410,
+        1026127931
+      ]
+    },
+    "79": {
+      "tile": 184,
+      "abilities": [
+        3692321247,
+        1568845221,
+        536278136,
+        2396527575
+      ]
+    },
+    "80": {
+      "tile": 189,
+      "abilities": [
+        1385849824,
+        2717130900,
+        3983754897,
+        515791019
+      ]
+    },
+    "81": {
+      "tile": 194,
+      "abilities": [
+        3443575800,
+        1950738949,
+        1011349580,
+        2590796390
+      ]
+    },
+    "84": {
+      "tile": 199,
+      "abilities": [
+        3002308408,
+        3681399397,
+        690412829,
+        1627989937
+      ]
+    },
+    "85": {
+      "tile": 204,
+      "abilities": [
+        4011110259,
+        4180486641,
+        2424652896,
+        1389230689
+      ]
+    },
+    "86": {
+      "tile": 209,
+      "abilities": [
+        836615329,
+        3389503777,
+        3612874202,
+        2516700978
+      ]
+    },
+    "87": {
+      "tile": 214,
+      "abilities": [
+        267712790,
+        3621314027,
+        683490631,
+        3427093887
+      ]
+    },
+    "88": {
+      "tile": 219,
+      "abilities": [
+        1282689113,
+        3122124161,
+        2003165630,
+        299875845
+      ]
+    }
+  },
+  "gear": {
+    "7409189": {
+      "name": "灵力高涨",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 309,
+      "shop": true
+    },
+    "26002154": {
+      "name": "近战蓄力",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 403,
+      "shop": true
+    },
+    "40510815": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "祝君晚安",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 485,
+      "shop": true
+    },
+    "64550694": {
+      "name": "符文手套",
+      "slot": "weapon",
+      "tier": 5,
+      "tile": 458,
+      "shop": true
+    },
+    "71008798": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "不是雪人",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 533,
+      "shop": true
+    },
+    "84321454": {
+      "name": "魔力装填",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 416,
+      "shop": true
+    },
+    "98582110": {
+      "name": "追猎",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 448,
+      "shop": true
+    },
+    "112198670": {
+      "name": "元灵防护",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 304,
+      "shop": true
+    },
+    "138320648": {
+      "name": "守护神的治疗",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 434,
+      "shop": false
+    },
+    "143512191": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "午夜钟声",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 515,
+      "shop": true
+    },
+    "155791679": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "白象礼物",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 529,
+      "shop": true
+    },
+    "184951197": {
+      "name": "灵力触发",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 261,
+      "shop": false
+    },
+    "194116661": {
+      "name": "召唤导弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 433,
+      "shop": false
+    },
+    "223594321": {
+      "name": "元灵护甲",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 274,
+      "shop": true
+    },
+    "230297145": {
+      "name": "天赐之礼",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 454,
+      "shop": true
+    },
+    "253917113": {
+      "name": "连射装置",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 399,
+      "shop": false
+    },
+    "271801138": {
+      "name": "空中突袭",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 366,
+      "shop": false
+    },
+    "315518818": {
+      "name": "瞬时装填",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 381,
+      "shop": false
+    },
+    "323884032": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "淘气名单",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 476,
+      "shop": true
+    },
+    "334300056": {
+      "name": "跑酷大师",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 295,
+      "shop": true
+    },
+    "339443430": {
+      "name": "狂乱",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 253,
+      "shop": true
+    },
+    "343572757": {
+      "name": "元灵燃烧",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 435,
+      "shop": true
+    },
+    "350509971": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "静电毛衣",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 493,
+      "shop": true
+    },
+    "365620721": {
+      "name": "玻璃大炮",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 394,
+      "shop": true
+    },
+    "380694629": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "冬日长眠",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 497,
+      "shop": true
+    },
+    "380806748": {
+      "name": "冷却压缩",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 328,
+      "shop": true
+    },
+    "381961617": {
+      "name": "高速装填",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 429,
+      "shop": true
+    },
+    "382309054": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞拉炮",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 470,
+      "shop": true
+    },
+    "385745034": {
+      "name": "停滞炸弹",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 388,
+      "shop": false
+    },
+    "389243496": {
+      "name": "武器吞噬者",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 380,
+      "shop": false
+    },
+    "393974127": {
+      "name": "减速弹",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 239,
+      "shop": true
+    },
+    "395867183": {
+      "name": "秘术射击",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 262,
+      "shop": true
+    },
+    "395944548": {
+      "name": "痛苦脉冲",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 357,
+      "shop": true
+    },
+    "401807582": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "盼你在此",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 528,
+      "shop": true
+    },
+    "424779525": {
+      "name": "跃升之印",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 327,
+      "shop": true
+    },
+    "463867210": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞归家",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 500,
+      "shop": true
+    },
+    "465043967": {
+      "name": "大伤元气",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 401,
+      "shop": true
+    },
+    "471704443": {
+      "name": "火力汲取",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 283,
+      "shop": false
+    },
+    "471745408": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "神秘圣诞老人",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 481,
+      "shop": true
+    },
+    "481022061": {
+      "name": "模组干扰器",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 397,
+      "shop": false
+    },
+    "486220748": {
+      "name": "范围沉默",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 386,
+      "shop": false
+    },
+    "493591231": {
+      "name": "雷鸣卷轴",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 436,
+      "shop": true
+    },
+    "499683006": {
+      "name": "子弹回复",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 276,
+      "shop": true
+    },
+    "528063619": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "冰锥坠落",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 508,
+      "shop": true
+    },
+    "547493558": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "冰锥弹",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 468,
+      "shop": true
+    },
+    "558396679": {
+      "name": "元灵常驻",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 411,
+      "shop": false
+    },
+    "564937160": {
+      "name": "空中霸权",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 296,
+      "shop": true
+    },
+    "600033864": {
+      "name": "升空飞跃",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 365,
+      "shop": true
+    },
+    "607292868": {
+      "name": "超载弹匣",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 363,
+      "shop": false
+    },
+    "619484391": {
+      "name": "沉默之潮",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 247,
+      "shop": true
+    },
+    "630839635": {
+      "name": "回音碎片",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 356,
+      "shop": true
+    },
+    "668299740": {
+      "name": "快手连发",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 297,
+      "shop": true
+    },
+    "673001892": {
+      "name": "穿甲弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 442,
+      "shop": true
+    },
+    "677738769": {
+      "name": "刷新环",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 355,
+      "shop": true
+    },
+    "690458959": {
+      "name": "疾速射击",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 449,
+      "shop": true
+    },
+    "709540378": {
+      "name": "特异供奉",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 222,
+      "shop": true
+    },
+    "710436191": {
+      "name": "积雷电容",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 226,
+      "shop": true
+    },
+    "732324797": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞雪橇",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 505,
+      "shop": true
+    },
+    "743563447": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "欢乐老精灵",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 504,
+      "shop": true
+    },
+    "754480263": {
+      "name": "秘术扩张",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 313,
+      "shop": true
+    },
+    "775925321": {
+      "name": "禁锢弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 246,
+      "shop": false
+    },
+    "776145721": {
+      "name": "群体灵力盾",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 350,
+      "shop": false
+    },
+    "787198704": {
+      "name": "火速充能",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 326,
+      "shop": true
+    },
+    "790496977": {
+      "name": "二段跳",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 277,
+      "shop": false
+    },
+    "800008313": {
+      "name": "粉碎重拳",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 404,
+      "shop": true
+    },
+    "805079544": {
+      "name": "武器防护",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 303,
+      "shop": true
+    },
+    "811521119": {
+      "name": "特斯拉弹",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 225,
+      "shop": true
+    },
+    "829663967": {
+      "christmas": {
+        "cost": 6400,
+        "active": false,
+        "related": false
+      },
+      "name": "再来一份",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 518,
+      "shop": true
+    },
+    "857669956": {
+      "name": "护卫结界",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 372,
+      "shop": true
+    },
+    "865846625": {
+      "name": "赤蟥",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 290,
+      "shop": true
+    },
+    "865958998": {
+      "name": "穿幕行者",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 423,
+      "shop": true
+    },
+    "876563814": {
+      "name": "元灵吸收",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 315,
+      "shop": true
+    },
+    "915014646": {
+      "name": "超凡冷却",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 330,
+      "shop": true
+    },
+    "937242723": {
+      "name": "烟雾弹",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 374,
+      "shop": false
+    },
+    "951866250": {
+      "name": "不屈之志",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 425,
+      "shop": true
+    },
+    "968099481": {
+      "name": "灵力扩增",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 307,
+      "shop": true
+    },
+    "984486224": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "北风",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 522,
+      "shop": true
+    },
+    "989206714": {
+      "name": "殷红贡礼",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 376,
+      "shop": true
+    },
+    "1009965641": {
+      "name": "猎怪弹",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 221,
+      "shop": true
+    },
+    "1047818222": {
+      "name": "减益缩短",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 279,
+      "shop": true
+    },
+    "1052584266": {
+      "name": "秘法勋章",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 321,
+      "shop": false
+    },
+    "1055679805": {
+      "name": "疗愈爆发",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 396,
+      "shop": true
+    },
+    "1084122747": {
+      "christmas": {
+        "cost": 6400,
+        "active": false,
+        "related": false
+      },
+      "name": "八位挤奶女工",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 507,
+      "shop": true
+    },
+    "1100809516": {
+      "name": "近敌强化",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 244,
+      "shop": false
+    },
+    "1102081447": {
+      "name": "秘术缓速",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 324,
+      "shop": true
+    },
+    "1109351073": {
+      "name": "初级攻速",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 243,
+      "shop": false
+    },
+    "1113837674": {
+      "name": "沉默子弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 249,
+      "shop": true
+    },
+    "1132564516": {
+      "name": "棱镜冲击",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 460,
+      "shop": true
+    },
+    "1144549437": {
+      "name": "碎灵子弹",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 242,
+      "shop": true
+    },
+    "1150006784": {
+      "name": "秘法涌动",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 379,
+      "shop": true
+    },
+    "1152158042": {
+      "name": "雷织漩涡",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 354,
+      "shop": true
+    },
+    "1162400897": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "保暖手套",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 492,
+      "shop": true
+    },
+    "1193964439": {
+      "name": "强效扩张",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 312,
+      "shop": true
+    },
+    "1200177229": {
+      "name": "六叶结界",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 431,
+      "shop": false
+    },
+    "1219329868": {
+      "name": "元灵衰竭",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 336,
+      "shop": true
+    },
+    "1234648014": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "槲寄生",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 506,
+      "shop": true
+    },
+    "1235347618": {
+      "name": "战斗背心",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 305,
+      "shop": true
+    },
+    "1248317188": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "新年倒计时",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 477,
+      "shop": true
+    },
+    "1248737459": {
+      "name": "拾弹能手",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 223,
+      "shop": false
+    },
+    "1250307611": {
+      "name": "破阵之势",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 446,
+      "shop": true
+    },
+    "1252627263": {
+      "name": "生命打击",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 400,
+      "shop": true
+    },
+    "1254091416": {
+      "name": "天锤压顶",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 351,
+      "shop": true
+    },
+    "1282141666": {
+      "name": "虹吸弹",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 254,
+      "shop": true
+    },
+    "1288322878": {
+      "name": "高级技能充能",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 346,
+      "shop": false
+    },
+    "1292979587": {
+      "name": "灵能涌动",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 414,
+      "shop": true
+    },
+    "1298427343": {
+      "name": "子弹减伤光环",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 291,
+      "shop": false
+    },
+    "1319649491": {
+      "name": "主动防弹盾",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 284,
+      "shop": false
+    },
+    "1326137213": {
+      "name": "弹链弹匣",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 406,
+      "shop": false
+    },
+    "1342610602": {
+      "name": "近身决斗",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 237,
+      "shop": true
+    },
+    "1371725689": {
+      "name": "幻影突袭",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 352,
+      "shop": true
+    },
+    "1378931225": {
+      "name": "铜皮铁骨",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 287,
+      "shop": true
+    },
+    "1395618134": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "一对斑鸠",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 478,
+      "shop": true
+    },
+    "1396247347": {
+      "name": "幸运一击",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 263,
+      "shop": true
+    },
+    "1409190604": {
+      "name": "怒意之潮",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 395,
+      "shop": true
+    },
+    "1414025773": {
+      "name": "法术反制",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 234,
+      "shop": true
+    },
+    "1414319208": {
+      "name": "狂战士",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 252,
+      "shop": true
+    },
+    "1427630806": {
+      "name": "治疗律动",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 439,
+      "shop": true
+    },
+    "1437614329": {
+      "name": "近战疗法",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 232,
+      "shop": true
+    },
+    "1439347412": {
+      "name": "秘术愈疗",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 308,
+      "shop": true
+    },
+    "1448361452": {
+      "name": "高级坚韧",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 272,
+      "shop": false
+    },
+    "1497973293": {
+      "name": "玻璃大炮 v2",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 441,
+      "shop": false
+    },
+    "1503218332": {
+      "name": "触发缴械",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 251,
+      "shop": false
+    },
+    "1544322593": {
+      "name": "稳定器",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 230,
+      "shop": false
+    },
+    "1548066885": {
+      "name": "扩容弹匣",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 220,
+      "shop": true
+    },
+    "1558545403": {
+      "name": "不稳定化合物",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 461,
+      "shop": true
+    },
+    "1575167590": {
+      "name": "初级生命恢复",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 275,
+      "shop": false
+    },
+    "1621939436": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "雪盲",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 472,
+      "shop": true
+    },
+    "1641353616": {
+      "name": "隔离",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 389,
+      "shop": false
+    },
+    "1644605047": {
+      "name": "应急屏障",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 424,
+      "shop": true
+    },
+    "1662311306": {
+      "name": "神圣屏障",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 373,
+      "shop": true
+    },
+    "1672893796": {
+      "name": "刚毅",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 302,
+      "shop": true
+    },
+    "1708849286": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "六只母鹅",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 534,
+      "shop": true
+    },
+    "1710079648": {
+      "name": "治疗仪式",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 369,
+      "shop": true
+    },
+    "1711193274": {
+      "name": "减速免疫",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 282,
+      "shop": false
+    },
+    "1736094134": {
+      "name": "炽天使之翼",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 450,
+      "shop": true
+    },
+    "1761002877": {
+      "christmas": {
+        "cost": 800,
+        "active": true,
+        "related": false
+      },
+      "name": "煤块",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 527,
+      "shop": true
+    },
+    "1763073141": {
+      "name": "能量迸发",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 465,
+      "shop": true
+    },
+    "1770441818": {
+      "name": "头弹弱防",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 256,
+      "shop": true
+    },
+    "1797283378": {
+      "name": "灵力灌注",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 371,
+      "shop": true
+    },
+    "1798666702": {
+      "name": "来去无踪",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 361,
+      "shop": true
+    },
+    "1804594021": {
+      "name": "营救光束",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 340,
+      "shop": true
+    },
+    "1813726886": {
+      "name": "减速魔咒",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 335,
+      "shop": true
+    },
+    "1825391146": {
+      "name": "重型装甲",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 281,
+      "shop": false
+    },
+    "1825399334": {
+      "name": "霹雳便鞋",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 459,
+      "shop": true
+    },
+    "1868703531": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "慈善募捐壶",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 487,
+      "shop": true
+    },
+    "1883017096": {
+      "christmas": {
+        "cost": 800,
+        "active": true,
+        "related": false
+      },
+      "name": "糖霜饼干",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 525,
+      "shop": true
+    },
+    "1889400890": {
+      "name": "小型攻速强化",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 241,
+      "shop": false
+    },
+    "1897522810": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞陷阱",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 514,
+      "shop": true
+    },
+    "1925087134": {
+      "name": "元灵压制",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 415,
+      "shop": true
+    },
+    "1932939246": {
+      "name": "炼金之火",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 375,
+      "shop": true
+    },
+    "1941450526": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞袜礼物",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 469,
+      "shop": true
+    },
+    "1941842657": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "玩具枪",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 483,
+      "shop": true
+    },
+    "1955841979": {
+      "name": "破咒护符",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 445,
+      "shop": true
+    },
+    "1959600032": {
+      "name": "技能灌注",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 391,
+      "shop": false
+    },
+    "1962740586": {
+      "name": "伪装",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 300,
+      "shop": false
+    },
+    "1976391348": {
+      "name": "冰天雪地",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 384,
+      "shop": true
+    },
+    "1993213427": {
+      "name": "远程减速",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 343,
+      "shop": false
+    },
+    "1998374645": {
+      "name": "秘术爆发",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 319,
+      "shop": true
+    },
+    "2010028405": {
+      "name": "头弹奖励",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 255,
+      "shop": true
+    },
+    "2037039379": {
+      "name": "抑制术",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 240,
+      "shop": true
+    },
+    "2039312305": {
+      "name": "狂怒",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 398,
+      "shop": false
+    },
+    "2054088113": {
+      "name": "神秘钢琴",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 451,
+      "shop": true
+    },
+    "2059712766": {
+      "name": "疗愈护符",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 368,
+      "shop": true
+    },
+    "2061878743": {
+      "name": "缴械魔咒",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 339,
+      "shop": true
+    },
+    "2064029594": {
+      "name": "先发强袭",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 229,
+      "shop": true
+    },
+    "2068250483": {
+      "name": "寒霜护符",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 462,
+      "shop": true
+    },
+    "2081037738": {
+      "name": "秘术脆弱",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 322,
+      "shop": true
+    },
+    "2090559952": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "摇晃水晶球",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 532,
+      "shop": true
+    },
+    "2095565695": {
+      "name": "近身猛击",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 264,
+      "shop": true
+    },
+    "2096857420": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "拐杖糖钩",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 484,
+      "shop": true
+    },
+    "2102154635": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "不许偷看",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 488,
+      "shop": true
+    },
+    "2108215830": {
+      "name": "英雄光环",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 245,
+      "shop": true
+    },
+    "2121044373": {
+      "name": "重装克星",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 320,
+      "shop": true
+    },
+    "2142980412": {
+      "name": "聚焦透镜",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 337,
+      "shop": true
+    },
+    "2152872419": {
+      "name": "弹无虚发",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 257,
+      "shop": true
+    },
+    "2163598980": {
+      "name": "元灵护体",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 285,
+      "shop": true
+    },
+    "2221211450": {
+      "name": "施术之手",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 447,
+      "shop": true
+    },
+    "2226497419": {
+      "name": "元灵漫溢",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 310,
+      "shop": true
+    },
+    "2238059955": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "姜饼人",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 503,
+      "shop": true
+    },
+    "2278225876": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "雪地靴",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 486,
+      "shop": true
+    },
+    "2319629810": {
+      "name": "暗影突袭",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 463,
+      "shop": true
+    },
+    "2329546537": {
+      "name": "重生",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 341,
+      "shop": false
+    },
+    "2331566268": {
+      "name": "咒印铁拳",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 432,
+      "shop": false
+    },
+    "2350313356": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞清晨",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 489,
+      "shop": true
+    },
+    "2356412290": {
+      "name": "巨型弹匣",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 427,
+      "shop": true
+    },
+    "2397995982": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "雪天使",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 501,
+      "shop": true
+    },
+    "2407033488": {
+      "name": "火力渐升",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 420,
+      "shop": true
+    },
+    "2407781327": {
+      "name": "巨人",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 383,
+      "shop": true
+    },
+    "2414127321": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "全速冲刺",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 499,
+      "shop": true
+    },
+    "2417568017": {
+      "name": "敌之灾患",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 349,
+      "shop": true
+    },
+    "2447176615": {
+      "name": "疾速不怠",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 294,
+      "shop": true
+    },
+    "2462046703": {
+      "name": "金鹅蛋",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 466,
+      "shop": true
+    },
+    "2463960640": {
+      "name": "层层防御",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 421,
+      "shop": true
+    },
+    "2480592370": {
+      "name": "跳弹射击",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 268,
+      "shop": true
+    },
+    "2481177645": {
+      "name": "猎人光环",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 299,
+      "shop": true
+    },
+    "2506409938": {
+      "christmas": {
+        "cost": 800,
+        "active": true,
+        "related": false
+      },
+      "name": "雪假",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 526,
+      "shop": true
+    },
+    "2519598785": {
+      "name": "灵力无边",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 409,
+      "shop": true
+    },
+    "2533252781": {
+      "name": "身躯虚化",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 387,
+      "shop": true
+    },
+    "2547577593": {
+      "christmas": {
+        "cost": 6400,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞今夜之灵",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 517,
+      "shop": true
+    },
+    "2560018361": {
+      "name": "隐身装置",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 360,
+      "shop": false
+    },
+    "2566692615": {
+      "name": "治疗强化",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 288,
+      "shop": true
+    },
+    "2574520834": {
+      "name": "猎手精准",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 419,
+      "shop": false
+    },
+    "2579383466": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "雪橇铃",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 471,
+      "shop": true
+    },
+    "2581589262": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "发条玩具",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 524,
+      "shop": true
+    },
+    "2603935618": {
+      "name": "不治魔咒",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 323,
+      "shop": true
+    },
+    "2606535388": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞礼服",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 502,
+      "shop": true
+    },
+    "2617435668": {
+      "name": "天谴圣物",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 390,
+      "shop": true
+    },
+    "2645639421": {
+      "name": "缴械",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 316,
+      "shop": false
+    },
+    "2678489038": {
+      "name": "空尖弹",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 228,
+      "shop": true
+    },
+    "2717142638": {
+      "name": "秘法吞噬者",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 418,
+      "shop": false
+    },
+    "2717651715": {
+      "name": "余威久久",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 393,
+      "shop": true
+    },
+    "2731697713": {
+      "christmas": {
+        "cost": 3200,
+        "active": true,
+        "related": false
+      },
+      "name": "滚雪球",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 521,
+      "shop": true
+    },
+    "2739107182": {
+      "name": "健步疾射",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 410,
+      "shop": true
+    },
+    "2800629741": {
+      "name": "魔毯",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 430,
+      "shop": true
+    },
+    "2820116164": {
+      "name": "金刚宝衫",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 407,
+      "shop": true
+    },
+    "2829638276": {
+      "name": "加速回复",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 412,
+      "shop": true
+    },
+    "2858617477": {
+      "name": "坚韧",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 271,
+      "shop": false
+    },
+    "2861048274": {
+      "name": "高级增容弹匣",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": null,
+      "shop": false
+    },
+    "2868007498": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "雪铲",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 475,
+      "shop": true
+    },
+    "2873104323": {
+      "christmas": {
+        "cost": 6400,
+        "active": false,
+        "related": false
+      },
+      "name": "致圣诞老人的信",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 520,
+      "shop": true
+    },
+    "2922054143": {
+      "name": "锈蚀枪管",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 338,
+      "shop": true
+    },
+    "2947183272": {
+      "name": "容光焕发",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 408,
+      "shop": true
+    },
+    "2951612397": {
+      "name": "余威回荡",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 392,
+      "shop": true
+    },
+    "2956256701": {
+      "name": "治疗之环",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 367,
+      "shop": true
+    },
+    "2970038317": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "礼物交换",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 511,
+      "shop": true
+    },
+    "2971868509": {
+      "name": "粉碎护甲",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 317,
+      "shop": true
+    },
+    "2985482185": {
+      "name": "魔力澄澈",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 413,
+      "shop": false
+    },
+    "3005970438": {
+      "name": "伤上加伤",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 325,
+      "shop": true
+    },
+    "3013879715": {
+      "name": "减速灵力",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 334,
+      "shop": false
+    },
+    "3028234315": {
+      "name": "巫师护甲",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 438,
+      "shop": true
+    },
+    "3038950099": {
+      "name": "再生护甲",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 301,
+      "shop": false
+    },
+    "3064545951": {
+      "name": "全光谱",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 344,
+      "shop": false
+    },
+    "3071536463": {
+      "christmas": {
+        "cost": 800,
+        "active": true,
+        "related": false
+      },
+      "name": "惊吓盒",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 509,
+      "shop": true
+    },
+    "3074274290": {
+      "name": "寻猎季节",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 293,
+      "shop": true
+    },
+    "3077079169": {
+      "name": "高速弹",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 231,
+      "shop": true
+    },
+    "3083953864": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞柴薪",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 474,
+      "shop": true
+    },
+    "3091091464": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "贤者的礼物",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 512,
+      "shop": true
+    },
+    "3133167885": {
+      "name": "沉默子弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 250,
+      "shop": true
+    },
+    "3140772621": {
+      "name": "子弹坚甲",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 286,
+      "shop": true
+    },
+    "3144988365": {
+      "name": "衰变",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 348,
+      "shop": true
+    },
+    "3165371247": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "薄荷糖",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 523,
+      "shop": true
+    },
+    "3190916303": {
+      "name": "元灵收割",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 402,
+      "shop": true
+    },
+    "3218191344": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "节礼日",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 473,
+      "shop": true
+    },
+    "3254119279": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞奇迹",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 494,
+      "shop": true
+    },
+    "3261353684": {
+      "name": "超速冷却",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 329,
+      "shop": true
+    },
+    "3269957497": {
+      "name": "无限弹匣",
+      "slot": "weapon",
+      "tier": 5,
+      "tile": 443,
+      "shop": true
+    },
+    "3270001687": {
+      "name": "传送石",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 353,
+      "shop": true
+    },
+    "3276909180": {
+      "name": "装填加速",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 359,
+      "shop": false
+    },
+    "3294954488": {
+      "name": "弹道附魔",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 464,
+      "shop": true
+    },
+    "3316018900": {
+      "name": "电流风暴",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 227,
+      "shop": false
+    },
+    "3321728133": {
+      "name": "生命恢复光环",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 278,
+      "shop": false
+    },
+    "3331811235": {
+      "name": "远击威力",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 238,
+      "shop": true
+    },
+    "3339604099": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞倒数日历",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 513,
+      "shop": true
+    },
+    "3346798998": {
+      "name": "无尽弹匣",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 440,
+      "shop": false
+    },
+    "3357231760": {
+      "name": "势不可挡",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 382,
+      "shop": true
+    },
+    "3361075077": {
+      "name": "回应射击",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 311,
+      "shop": true
+    },
+    "3361811174": {
+      "name": "幸免于难",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 358,
+      "shop": true
+    },
+    "3387869212": {
+      "christmas": {
+        "cost": 6400,
+        "active": false,
+        "related": false
+      },
+      "name": "极寒弹",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 482,
+      "shop": true
+    },
+    "3399065363": {
+      "name": "疾跑靴",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 292,
+      "shop": true
+    },
+    "3403085434": {
+      "name": "轻盈飞步",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 377,
+      "shop": true
+    },
+    "3449296332": {
+      "name": "高级扩容弹匣",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": null,
+      "shop": false
+    },
+    "3456645009": {
+      "name": "幽影瞬步",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 332,
+      "shop": true
+    },
+    "3491236900": {
+      "name": "铁板重甲",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 444,
+      "shop": true
+    },
+    "3523480953": {
+      "name": "机遇斗篷",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 457,
+      "shop": true
+    },
+    "3535785353": {
+      "name": "增容弹匣",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 224,
+      "shop": false
+    },
+    "3568217437": {
+      "name": "灵异子弹",
+      "slot": "weapon",
+      "tier": 5,
+      "tile": 456,
+      "shop": true
+    },
+    "3572021243": {
+      "name": "魔法绷带",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 405,
+      "shop": false
+    },
+    "3577481646": {
+      "name": "秘术余波",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 318,
+      "shop": true
+    },
+    "3585132399": {
+      "name": "坚毅之心",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 289,
+      "shop": true
+    },
+    "3600916897": {
+      "christmas": {
+        "cost": 800,
+        "active": false,
+        "related": false
+      },
+      "name": "暖手宝",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 467,
+      "shop": true
+    },
+    "3633614685": {
+      "name": "额外生命",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 270,
+      "shop": true
+    },
+    "3644184391": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": true
+      },
+      "name": "雏鹅破壳",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 535,
+      "shop": true
+    },
+    "3647584222": {
+      "name": "裂光射击",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 428,
+      "shop": true
+    },
+    "3662153307": {
+      "name": "射速光环",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 362,
+      "shop": false
+    },
+    "3696726732": {
+      "name": "毒弹",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 265,
+      "shop": true
+    },
+    "3713423303": {
+      "name": "子弹护甲",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 273,
+      "shop": true
+    },
+    "3729138568": {
+      "name": "上界福佑",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 453,
+      "shop": true
+    },
+    "3731635960": {
+      "name": "驱散魔法",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 280,
+      "shop": true
+    },
+    "3776945997": {
+      "name": "额外充能",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 314,
+      "shop": true
+    },
+    "3789823638": {
+      "name": "持续时间延长",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 333,
+      "shop": false
+    },
+    "3791295884": {
+      "name": "中级攻速",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 266,
+      "shop": false
+    },
+    "3791587546": {
+      "name": "重压射击",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 235,
+      "shop": true
+    },
+    "3812615317": {
+      "name": "极地冰暴",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 385,
+      "shop": true
+    },
+    "3830846077": {
+      "name": "升空飞跃 - 已禁用",
+      "slot": "vitality",
+      "tier": 3,
+      "tile": 364,
+      "shop": false
+    },
+    "3842681306": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞未来之灵",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 516,
+      "shop": true
+    },
+    "3850116880": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "退回寄件人",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 491,
+      "shop": true
+    },
+    "3862866912": {
+      "name": "疗愈子弹",
+      "slot": "weapon",
+      "tier": 1,
+      "tile": 426,
+      "shop": true
+    },
+    "3884003354": {
+      "name": "头弹破防",
+      "slot": "weapon",
+      "tier": 4,
+      "tile": 260,
+      "shop": true
+    },
+    "3893702034": {
+      "name": "永恒纹章",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 331,
+      "shop": true
+    },
+    "3913864662": {
+      "name": "灵魂爆炸",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 437,
+      "shop": false
+    },
+    "3919289022": {
+      "name": "水银重弹",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 417,
+      "shop": true
+    },
+    "3923763717": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "奇迹之星",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 519,
+      "shop": true
+    },
+    "3927044172": {
+      "name": "作祟尖叫",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 248,
+      "shop": true
+    },
+    "3949773228": {
+      "name": "否决爆发",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 452,
+      "shop": true
+    },
+    "3970837787": {
+      "name": "附魔师纹章",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 306,
+      "shop": true
+    },
+    "3977876567": {
+      "name": "动能冲刺",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 378,
+      "shop": true
+    },
+    "4003032160": {
+      "name": "原地复活",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 342,
+      "shop": false
+    },
+    "4022609210": {
+      "christmas": {
+        "cost": 800,
+        "active": true,
+        "related": true
+      },
+      "name": "白象赠礼",
+      "slot": "spirit",
+      "tier": 1,
+      "tile": 530,
+      "shop": true
+    },
+    "4050602737": {
+      "name": "秘术管道",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 455,
+      "shop": true
+    },
+    "4053935515": {
+      "name": "猎头",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 258,
+      "shop": true
+    },
+    "4054195768": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "坎卜斯之夜",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 531,
+      "shop": true
+    },
+    "4064595550": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "丑毛衣",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 498,
+      "shop": true
+    },
+    "4075861416": {
+      "name": "元灵撕裂",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 259,
+      "shop": true
+    },
+    "4100490041": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞往昔之灵",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 496,
+      "shop": true
+    },
+    "4104549924": {
+      "name": "迅捷突击",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": 422,
+      "shop": true
+    },
+    "4121584236": {
+      "name": "缩小射线",
+      "slot": "spirit",
+      "tier": 5,
+      "tile": 370,
+      "shop": true
+    },
+    "4134140617": {
+      "christmas": {
+        "cost": 6400,
+        "active": true,
+        "related": false
+      },
+      "name": "圣诞休战",
+      "slot": "vitality",
+      "tier": 4,
+      "tile": 495,
+      "shop": true
+    },
+    "4139877411": {
+      "name": "耐力补给",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 298,
+      "shop": true
+    },
+    "4149380528": {
+      "name": "巅峰之战",
+      "slot": "weapon",
+      "tier": 5,
+      "tile": 269,
+      "shop": true
+    },
+    "4163013390": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "胡桃夹子",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 479,
+      "shop": true
+    },
+    "4190165534": {
+      "name": "弹鼓",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 267,
+      "shop": false
+    },
+    "4204808176": {
+      "name": "对等还击",
+      "slot": "vitality",
+      "tier": 1,
+      "tile": 233,
+      "shop": true
+    },
+    "4236831017": {
+      "christmas": {
+        "cost": 1600,
+        "active": false,
+        "related": false
+      },
+      "name": "圣诞工坊",
+      "slot": "spirit",
+      "tier": 2,
+      "tile": 510,
+      "shop": true
+    },
+    "4238249888": {
+      "name": "远古战盾",
+      "slot": "vitality",
+      "tier": 5,
+      "tile": 236,
+      "shop": true
+    },
+    "4245766497": {
+      "name": "充能精通",
+      "slot": "spirit",
+      "tier": 4,
+      "tile": 347,
+      "shop": false
+    },
+    "4249800570": {
+      "name": "灵力顺劈",
+      "slot": "spirit",
+      "tier": 3,
+      "tile": 345,
+      "shop": false
+    },
+    "4278293532": {
+      "christmas": {
+        "cost": 1600,
+        "active": true,
+        "related": false
+      },
+      "name": "特制蛋奶饮",
+      "slot": "vitality",
+      "tier": 2,
+      "tile": 490,
+      "shop": true
+    },
+    "4279740251": {
+      "christmas": {
+        "cost": 3200,
+        "active": false,
+        "related": false
+      },
+      "name": "守财奴账本",
+      "slot": "weapon",
+      "tier": 3,
+      "tile": 480,
+      "shop": true
+    },
+    "4284855775": {
+      "name": "中级扩容弹匣",
+      "slot": "weapon",
+      "tier": 2,
+      "tile": null,
+      "shop": false
+    }
+  },
+  "skills": {
+    "11154161": {
+      "tile": 142
+    },
+    "12456023": {
+      "tile": 126
+    },
+    "18921423": {
+      "tile": 45
+    },
+    "58655583": {
+      "tile": 35
+    },
+    "103496908": {
+      "tile": 155
+    },
+    "109766091": {
+      "tile": 156
+    },
+    "147493976": {
+      "tile": 172
+    },
+    "191022746": {
+      "tile": 128
+    },
+    "193508101": {
+      "tile": 130
+    },
+    "218284420": {
+      "tile": 16
+    },
+    "249410288": {
+      "tile": 43
+    },
+    "267712790": {
+      "tile": 210
+    },
+    "299875845": {
+      "tile": 218
+    },
+    "374042410": {
+      "tile": 177
+    },
+    "397010810": {
+      "tile": 103
+    },
+    "491391007": {
+      "tile": 0
+    },
+    "492030745": {
+      "tile": 42
+    },
+    "494112189": {
+      "tile": 173
+    },
+    "509856396": {
+      "tile": 23
+    },
+    "512733154": {
+      "tile": 72
+    },
+    "515791019": {
+      "tile": 188
+    },
+    "519124136": {
+      "tile": 102
+    },
+    "536278136": {
+      "tile": 182
+    },
+    "537527508": {
+      "tile": 10
+    },
+    "539192269": {
+      "tile": 7
+    },
+    "548943648": {
+      "tile": 70
+    },
+    "604448162": {
+      "tile": 150
+    },
+    "629925354": {
+      "tile": 167
+    },
+    "645773760": {
+      "tile": 120
+    },
+    "683490631": {
+      "tile": 212
+    },
+    "690412829": {
+      "tile": 197
+    },
+    "715325746": {
+      "tile": 15
+    },
+    "715762406": {
+      "tile": 22
+    },
+    "725153709": {
+      "tile": 170
+    },
+    "731943444": {
+      "tile": 53
+    },
+    "775377419": {
+      "tile": 13
+    },
+    "836615329": {
+      "tile": 205
+    },
+    "911307831": {
+      "tile": 140
+    },
+    "938149308": {
+      "tile": 110
+    },
+    "1009029159": {
+      "tile": 67
+    },
+    "1011349580": {
+      "tile": 192
+    },
+    "1020817390": {
+      "tile": 107
+    },
+    "1026127931": {
+      "tile": 178
+    },
+    "1033019133": {
+      "tile": 137
+    },
+    "1065103387": {
+      "tile": 5
+    },
+    "1074714947": {
+      "tile": 6
+    },
+    "1080948381": {
+      "tile": 52
+    },
+    "1128670012": {
+      "tile": 37
+    },
+    "1142270357": {
+      "tile": 3
+    },
+    "1168182161": {
+      "tile": 138
+    },
+    "1233782561": {
+      "tile": 132
+    },
+    "1235098866": {
+      "tile": 55
+    },
+    "1247583368": {
+      "tile": 88
+    },
+    "1264175662": {
+      "tile": 136
+    },
+    "1282689113": {
+      "tile": 215
+    },
+    "1307289689": {
+      "tile": 18
+    },
+    "1336069669": {
+      "tile": 116
+    },
+    "1366719170": {
+      "tile": 36
+    },
+    "1385849824": {
+      "tile": 185
+    },
+    "1389230689": {
+      "tile": 203
+    },
+    "1426567660": {
+      "tile": 66
+    },
+    "1454278799": {
+      "tile": 75
+    },
+    "1458044103": {
+      "tile": 81
+    },
+    "1469918191": {
+      "tile": 122
+    },
+    "1472593493": {
+      "tile": 147
+    },
+    "1531378655": {
+      "tile": 86
+    },
+    "1537272748": {
+      "tile": 82
+    },
+    "1568845221": {
+      "tile": 181
+    },
+    "1593133799": {
+      "tile": 2
+    },
+    "1594727071": {
+      "tile": 123
+    },
+    "1627989937": {
+      "tile": 198
+    },
+    "1656913918": {
+      "tile": 92
+    },
+    "1703045691": {
+      "tile": 158
+    },
+    "1719512318": {
+      "tile": 157
+    },
+    "1725685134": {
+      "tile": 32
+    },
+    "1764146857": {
+      "tile": 141
+    },
+    "1792773251": {
+      "tile": 161
+    },
+    "1796564033": {
+      "tile": 11
+    },
+    "1835738020": {
+      "tile": 83
+    },
+    "1841661392": {
+      "tile": 160
+    },
+    "1841901343": {
+      "tile": 153
+    },
+    "1842576017": {
+      "tile": 27
+    },
+    "1904698842": {
+      "tile": 176
+    },
+    "1914797280": {
+      "tile": 77
+    },
+    "1917840730": {
+      "tile": 78
+    },
+    "1928108461": {
+      "tile": 62
+    },
+    "1950738949": {
+      "tile": 191
+    },
+    "1963397252": {
+      "tile": 46
+    },
+    "1976701714": {
+      "tile": 111
+    },
+    "1999680326": {
+      "tile": 25
+    },
+    "2001589780": {
+      "tile": 166
+    },
+    "2003165630": {
+      "tile": 217
+    },
+    "2006773718": {
+      "tile": 171
+    },
+    "2031714424": {
+      "tile": 41
+    },
+    "2043074967": {
+      "tile": 145
+    },
+    "2048438176": {
+      "tile": 12
+    },
+    "2054144742": {
+      "tile": 68
+    },
+    "2061574352": {
+      "tile": 8
+    },
+    "2142213586": {
+      "tile": 127
+    },
+    "2142734020": {
+      "tile": 31
+    },
+    "2221949202": {
+      "tile": 117
+    },
+    "2240607294": {
+      "tile": 56
+    },
+    "2351041382": {
+      "tile": 47
+    },
+    "2366960452": {
+      "tile": 97
+    },
+    "2396527575": {
+      "tile": 183
+    },
+    "2398133749": {
+      "tile": 131
+    },
+    "2406758797": {
+      "tile": 76
+    },
+    "2414191464": {
+      "tile": 51
+    },
+    "2424652896": {
+      "tile": 202
+    },
+    "2460791803": {
+      "tile": 80
+    },
+    "2516700978": {
+      "tile": 208
+    },
+    "2521902222": {
+      "tile": 61
+    },
+    "2566573207": {
+      "tile": 96
+    },
+    "2590796390": {
+      "tile": 193
+    },
+    "2603013853": {
+      "tile": 175
+    },
+    "2604653402": {
+      "tile": 118
+    },
+    "2656490109": {
+      "tile": 90
+    },
+    "2670099061": {
+      "tile": 101
+    },
+    "2702908623": {
+      "tile": 93
+    },
+    "2717130900": {
+      "tile": 186
+    },
+    "2751689917": {
+      "tile": 91
+    },
+    "2824119765": {
+      "tile": 21
+    },
+    "2917891787": {
+      "tile": 38
+    },
+    "2918874166": {
+      "tile": 143
+    },
+    "2948410412": {
+      "tile": 50
+    },
+    "2954330093": {
+      "tile": 113
+    },
+    "2981692841": {
+      "tile": 28
+    },
+    "3002308408": {
+      "tile": 195
+    },
+    "3054993162": {
+      "tile": 152
+    },
+    "3089858203": {
+      "tile": 60
+    },
+    "3120550633": {
+      "tile": 135
+    },
+    "3122124161": {
+      "tile": 216
+    },
+    "3133377790": {
+      "tile": 30
+    },
+    "3156905386": {
+      "tile": 125
+    },
+    "3190606822": {
+      "tile": 58
+    },
+    "3214055642": {
+      "tile": 165
+    },
+    "3230530872": {
+      "tile": 17
+    },
+    "3242902780": {
+      "tile": 73
+    },
+    "3247040238": {
+      "tile": 105
+    },
+    "3255651252": {
+      "tile": 95
+    },
+    "3296031213": {
+      "tile": 162
+    },
+    "3319782965": {
+      "tile": 98
+    },
+    "3379486147": {
+      "tile": 133
+    },
+    "3389503777": {
+      "tile": 206
+    },
+    "3427093887": {
+      "tile": 213
+    },
+    "3428732129": {
+      "tile": 121
+    },
+    "3443575800": {
+      "tile": 190
+    },
+    "3452399392": {
+      "tile": 71
+    },
+    "3493884851": {
+      "tile": 148
+    },
+    "3503044146": {
+      "tile": 33
+    },
+    "3516947824": {
+      "tile": 1
+    },
+    "3553292912": {
+      "tile": 151
+    },
+    "3561817145": {
+      "tile": 100
+    },
+    "3612874202": {
+      "tile": 207
+    },
+    "3621314027": {
+      "tile": 211
+    },
+    "3642273386": {
+      "tile": 87
+    },
+    "3681399397": {
+      "tile": 196
+    },
+    "3692321247": {
+      "tile": 180
+    },
+    "3727084744": {
+      "tile": 146
+    },
+    "3733594387": {
+      "tile": 115
+    },
+    "3747867012": {
+      "tile": 112
+    },
+    "3760705623": {
+      "tile": 40
+    },
+    "3762861984": {
+      "tile": 163
+    },
+    "3788152387": {
+      "tile": 106
+    },
+    "3826390464": {
+      "tile": 48
+    },
+    "3832675871": {
+      "tile": 63
+    },
+    "3983754897": {
+      "tile": 187
+    },
+    "4011110259": {
+      "tile": 200
+    },
+    "4072270083": {
+      "tile": 20
+    },
+    "4110547059": {
+      "tile": 168
+    },
+    "4111222521": {
+      "tile": 85
+    },
+    "4131517918": {
+      "tile": 65
+    },
+    "4147641675": {
+      "tile": 26
+    },
+    "4179229681": {
+      "tile": 57
+    },
+    "4180486641": {
+      "tile": 201
+    },
+    "4206531918": {
+      "tile": 108
+    }
+  }
+}

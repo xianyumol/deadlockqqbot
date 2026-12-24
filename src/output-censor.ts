@@ -1,3 +1,4 @@
+import { localizedSignatures } from './help'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, isAbsolute, join, resolve } from 'node:path'
 import { Context, h } from 'koishi'
@@ -684,7 +685,7 @@ export function registerOutputCensor(
     try {
       trustedLiterals = options.trustedLiterals
         ? Array.from(options.trustedLiterals)
-        : collectTrustedLiterals(options.codeRoot ?? __dirname)
+        : collectTrustedLiterals(options.codeRoot ?? __dirname).concat(localizedSignatures)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       ctx.logger.warn(`出站违禁词自动白名单收集失败，已跳过自动白名单：${message}`)

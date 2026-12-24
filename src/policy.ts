@@ -8,7 +8,7 @@ export interface EndpointDefinition {
 }
 
 export type EndpointId =
-  | 'E1' | 'H1' | 'R9' | 'N8'
+  | 'E1' | 'E2' | 'H1' | 'R9' | 'N8' | 'N9'
   | 'R1' | 'R2' | 'R7' | 'S1' | 'S2'
   | 'A4' | 'A6' | 'A9' | 'A12' | 'A21' | 'A25' | 'A26'
   | 'B2' | 'B3' | 'G6' | 'G8' | 'L2' | 'M1' | 'M3' | 'R6' | 'R8'
@@ -18,6 +18,8 @@ export type EndpointId =
 
 const definitions: EndpointDefinition[] = [
   { id: 'E1', method: 'GET', path: '/v1/assets/heroes', status: 'base' },
+  { id: 'E2', method: 'GET', path: '/v1/assets/items/by-type/upgrade', status: 'base' },
+  { id: 'N9', method: 'GET', path: '/v1/matches/{match_id}/salts', status: 'module' },
   { id: 'H1', method: 'GET', path: '/v1/assets/ranks', status: 'base' },
   { id: 'R9', method: 'GET', path: '/v1/players/{account_id}/rank', status: 'base' },
   { id: 'N8', method: 'GET', path: '/v1/matches/{match_id}/metadata', status: 'base' },
