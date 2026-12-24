@@ -14,3 +14,6 @@ koishi.yml
 *.tgz
 /sensitive_texts/*.txt
 /data/deadlock-cache/
+/database-tools.zip
+/koishi-addons.zip
+/finish-migration.zip

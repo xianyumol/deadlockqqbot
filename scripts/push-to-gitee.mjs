@@ -65,7 +65,7 @@ async function main() {
       return
     }
     if (staged) {
-      message = (await prompt.question('输入更新说明，直接回车使用默认说明：')).trim()
+      message = (await prompt.question('输入要群发的更新说明，直接回车静默更新：')).trim()
     }
   } finally {
     prompt.close()
@@ -79,7 +79,8 @@ async function main() {
     } catch {
       author = ['-c', 'user.name=xianyumol', '-c', 'user.email=deadlockbot@example.invalid']
     }
-    git([...author, 'commit', '-m', message || '更新 Deadlock 机器人'], { interactive: true })
+    git([...author, 'commit', '-m', message || '更新 Deadlock 机器人',
+      '-m', `Deadlock-Notify: ${message ? 'yes' : 'no'}`], { interactive: true })
   }
   git(['push', 'origin', 'main'], { interactive: true })
   console.log('已推送到 Gitee。服务器可运行 update-server.cmd 获取更新。')

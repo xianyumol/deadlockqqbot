@@ -3,7 +3,7 @@ import { Config } from './config'
 import { formatHelpCategory, findHelpCategory, HELP_CATEGORIES } from './help'
 import { splitMessage } from './format'
 import { canRespondToCommands } from './prefix'
-import { CensorSession, OUTPUT_CENSOR_NOTICE } from './output-censor'
+import { CensorSession, maskOutput } from './output-censor'
 
 const HELP_MENU_TIMEOUT = 5 * 60 * 1000
 
@@ -29,14 +29,11 @@ export function registerHelpMenu(
 
   async function reply(session: Session | undefined, text: string) {
     if (!session) return text
+    text = maskOutput(text, censor)
     if (config.outputMode !== 'text' && text.startsWith('【')) {
-      const content = h.unescape(text)
-      const check = { content, elements: [{ type: 'text' }] }
-      censor?.(check)
-      if (check.content !== content) return OUTPUT_CENSOR_NOTICE
       try {
         const { renderHelp } = await import('./cards')
-        const png = await renderHelp(content)
+        const png = await renderHelp(h.unescape(text))
         const ids = await session.send(h.image(png, 'image/png'))
         if (ids?.length) return ''
         ctx.logger.warn('帮助图片未收到发送确认，已回退到文字。')

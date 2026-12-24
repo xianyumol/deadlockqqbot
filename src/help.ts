@@ -215,6 +215,15 @@ export const HELP_ENTRIES: HelpEntry[] = [
     lookup: ['seasons'],
   },
   {
+    key: 'admins', title: '机器人管理员', signature: 'admins', summary: '查看机器人管理员名单',
+    details: ['也可以发送“管理员”。'], examples: ['admins'], lookup: ['admins', '管理员'],
+  },
+  {
+    key: 'broadcast', title: '管理员群发', signature: 'broadcast 公告内容', summary: '向所在群发送文字公告，仅限机器人管理员',
+    details: ['也可以使用“群发 公告内容”。指令将立即发送到排除名单以外的群。'],
+    examples: ['broadcast 机器人今晚维护'], lookup: ['broadcast', '群发'],
+  },
+  {
     key: 'api-status',
     title: 'API 状态',
     signature: 'api-status',
@@ -485,7 +494,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     title: '系统与帮助',
     summary: '指令用法和 Deadlock API 状态',
     aliases: ['系统', '帮助'],
-    keys: ['help', 'api-status'],
+    keys: ['help', 'api-status', 'admins', 'broadcast'],
   },
 ]
 

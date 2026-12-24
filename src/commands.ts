@@ -14,9 +14,10 @@ import {
 import { DeadlockStorage, RoomRecord } from './database'
 import { formatHelpCategory, formatHelpDetail, findHelpCategory, HELP_ENTRIES } from './help'
 import { HelpMenuController } from './help-menu'
-import { CensorSession, OUTPUT_CENSOR_NOTICE } from './output-censor'
+import { CensorSession, maskOutput } from './output-censor'
 import { canRespondToCommands } from './prefix'
 import type { PatchFeed } from './patches'
+import type { Broadcast } from './broadcast'
 import { formatCardText, mostFrequentMate, playerCard, PlayerCard } from './player-card'
 import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
 import {
@@ -224,6 +225,7 @@ export function registerCommands(
   helpMenu?: HelpMenuController,
   censor?: (session: CensorSession) => void,
   patches?: PatchFeed,
+  broadcast?: Broadcast,
 ) {
   const imageMode = config.outputMode !== 'text'
   const cooldownMs = (config.commandCooldownSeconds ?? 15) * 1000
@@ -457,15 +459,13 @@ export function registerCommands(
   ) {
     return execute(session, async () => {
       const result = await query()
-      const { text, card, badge } = typeof result === 'string' ? { text: result } : result
+      const { text: original, card, badge } = typeof result === 'string' ? { text: result } : result
+      const text = maskOutput(original, censor)
       if (!imageMode || !session || !text.startsWith('【')) return text
-      const content = h.unescape(text)
-      const check = { content, elements: [{ type: 'text' }] }
-      censor?.(check)
-      if (check.content !== content) return OUTPUT_CENSOR_NOTICE
       try {
         const { renderPlayer, renderQuery } = await import('./cards')
-        const png = card ? await renderPlayer(card) : await renderQuery(text, badge)
+        // 专用玩家卡会重新读取原始昵称，命中时改用已过滤的文字生成图片。
+        const png = card && text === original ? await renderPlayer(card) : await renderQuery(text, badge)
         const ids = await session.send(h.image(png, 'image/png'))
         if (ids?.length) return ''
         ctx.logger.warn('图片未收到适配器发送确认，已回退到文字。')
@@ -726,6 +726,22 @@ export function registerCommands(
       const text = category ? formatHelpCategory(category, imageMode) : formatHelpDetail(command, imageMode)
       return helpMenu ? helpMenu.reply(session, text) : execute(session, async () => text)
     })
+
+  ctx.command('admins', '查看机器人管理员')
+    .alias('管理员')
+    .action(({ session }) => executeQuery(session, async () => {
+      const admins = [...new Set((config.roomAdmins ?? []).map(id => id.trim()).filter(Boolean))]
+      return ['【机器人管理员】', ...(admins.length ? admins.map(id => safe(id)) : ['暂未设置管理员'])].join('\n')
+    }, Infinity))
+
+  if (broadcast) ctx.command('broadcast <message:text>', '向机器人所在群发送公告')
+    .alias('群发')
+    .action(({ session }, message) => execute(session, async () => {
+      if (!isAdmin(session)) return '仅机器人管理员可以群发。'
+      const content = h.select(message || '', 'text').map(element => element.attrs.content).join('').trim()
+      if (!content) return '请输入要群发的文字。'
+      return broadcast('【管理员公告】\n' + safe(content), config.broadcastExcludedGroups)
+    }))
 
   if (patches) ctx.command('patch [page:posint]', '查看最新 Deadlock 更新日志')
     .alias('patches')

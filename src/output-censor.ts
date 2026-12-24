@@ -1,11 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, isAbsolute, join, resolve } from 'node:path'
-import { Context } from 'koishi'
+import { Context, h } from 'koishi'
 import { Config } from './config'
 
-export const OUTPUT_CENSOR_NOTICE = '命中违禁词'
 export const DEFAULT_OUTPUT_CENSOR_FILE = 'data/sensitive-words.json'
-export const MAX_DISPLAYED_HIT_WORDS = 5
 
 const SOURCE_EXTENSIONS = new Set(['.js', '.cjs', '.mjs', '.ts'])
 const REGEX_ALLOWING_KEYWORDS = new Set([
@@ -505,9 +503,8 @@ export class AhoCorasick {
     return false
   }
 
-  replace(text: string, mask = '*'): string {
+  replace(text: string, mask = '*', matches = this.findAll(text)): string {
     if (typeof text !== 'string') return text
-    const matches = this.findAll(text)
     if (!matches.length) return text
 
     const ranges: Array<{ start: number; end: number }> = []
@@ -524,7 +521,7 @@ export class AhoCorasick {
     let cursor = 0
     for (const range of ranges) {
       result += text.slice(cursor, range.start)
-      result += mask.repeat(Math.max(1, range.end - range.start))
+      result += mask.repeat(Array.from(text.slice(range.start, range.end)).length)
       cursor = range.end
     }
     return result + text.slice(cursor)
@@ -571,7 +568,7 @@ export interface OutputCensorHandlerOptions {
   patterns?: Iterable<string | RegExp>
   /** 机器人代码静态文案片段：命中的违禁词完整落入这些片段时才豁免 */
   trustedLiterals?: Iterable<string>
-  /** 是否记录命中的词条和被拦截的原始文本，默认开启 */
+  /** 是否记录命中的词条和原始文本，默认开启 */
   showMatches?: boolean
   /** 白名单正则无效时的回调 */
   onInvalidPattern?: (pattern: string, error: unknown) => void
@@ -585,10 +582,16 @@ export function formatOutputCensorNotice(words: Iterable<string> = []): string {
     seen.add(word)
     unique.push(word)
   }
-  if (!unique.length) return '[拦截] 命中违禁词，已阻止发送'
-  const shown = unique.slice(0, MAX_DISPLAYED_HIT_WORDS).join('、')
-  const suffix = unique.length > MAX_DISPLAYED_HIT_WORDS ? ` 等 ${unique.length} 个` : ''
-  return `[拦截] 命中违禁词：${shown}${suffix}，已阻止发送`
+  return unique.length ? `[替换] 命中违禁词：${unique.join('、')}` : '[替换] 命中违禁词'
+}
+
+// 在渲染或分段之前检查完整的可见文字，返回 Koishi 转义后的文本。
+export function maskOutput(text: string, censor?: (session: CensorSession) => void): string {
+  if (!censor) return text
+  const content = h.unescape(text)
+  const check = { content, elements: [{ type: 'text' }] }
+  censor(check)
+  return check.content === content ? text : h.escape(check.content)
 }
 
 export interface OutputCensorRegistrationOptions {
@@ -646,7 +649,7 @@ export function createBeforeSendHandler(
       hits = matches.filter(match => !isTrustedMatch(match, coverage))
       if (!hits.length) return
     }
-    session.content = OUTPUT_CENSOR_NOTICE
+    session.content = automaton.replace(content, '*', hits)
     const logNotice = formatOutputCensorNotice(showMatches ? hits.map(match => match.word) : [])
     log(showMatches ? `${logNotice}。原始消息：${JSON.stringify(content)}` : logNotice)
   }

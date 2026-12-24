@@ -1,0 +1,62 @@
+Deadlock 机器人数据库迁移
+
+适用环境为 Windows、Node 26、PostgreSQL 19、127.0.0.1 端口 5432，以及检查结果中的 13 张表。
+解压后，确认文件位于 C:\Users\Administrator\Desktop\deadlocknew\database-tools\01-prepare.cmd。
+不要放进 deadlockbot-source，也不要直接在压缩包里运行。
+
+第一阶段　机器人照常运行
+
+1. 双击 01-prepare.cmd。工具先在自身目录安装依赖，然后调用本机 psql。
+   第一次输入原来的 postgres 管理员密码。之后设置全新的 deadlockbot 专用密码并重复一次。
+   最后再输入专用密码验证登录。请使用密码管理器保存专用密码，勿发给他人。
+   数据库和账号均叫 deadlockbot。已有同名对象时会停止，切勿为了重试删除已有对象。
+   如果专用账号已经创建但后续步骤报错，请保留错误信息，不要反复运行 01。
+2. 双击 02-rehearse.cmd，输入专用密码。工具会创建一致的 SQLite 快照，在专用空库内演练，
+   核对每批写入结果和各表数量，随后回滚。看到“演练成功”才可以安排停机。
+   如果取消或失败，保持 SQLite 运行，先排查错误。
+   如快照报告已知表的索引条目数量异常或索引缺行，工具只在额外的 migration-copy.db 中重建相关索引。
+   它会校验全部表数据及自增序列，并重新检查完整性。其他异常会停止。不会重建线上数据库索引。
+   已完成建库的旧版用户只需替换 migrate.cjs，重新运行 02，不要重新运行 01。
+3. 备份目录在 %USERPROFILE%\DeadlockDatabaseBackups。备份可能包含用户数据、登录令牌、
+   配置和密钥，限制访问，勿上传 Gitee 或聊天。工具不自动修改任何 Koishi 配置。
+
+第二阶段　单独安排停机，切勿直接跳到这里
+
+1. 停止 Koishi 和自动重启任务，确保没有其他进程在写数据库。不要删除 SQLite 辅助文件。
+   先把整个 deadlockbotV1.0 目录复制到项目外受保护的位置，确认复制成功并留足磁盘空间。
+   操作中不要运行 Git 更新。LLBot 可以保持运行。
+2. 双击 03-import.cmd，按 Y 确认，输入专用密码。此步骤会另存 SQLite、配置及依赖清单，
+   核对源文件未变化，向专用空库正式提交。只在看到“正式导入成功”后继续。
+   如果导入过程中断，先检查目标库状态。不要强制覆盖已有数据，不要重复执行建库步骤。
+3. 使用单独的 koishi-addons.zip 离线安装包。在 deadlocknew 目录解压得到 koishi-addons 文件夹。
+   在其中运行 install-addons.cmd。它只安装 PostgreSQL 2.7.0 和 request-assistant 1.0.0，
+   不修改配置或依赖清单。若出现已有版本冲突先停止。请保留离线包，重装 node_modules 后需要重新安装。
+   Koishi 的 package.json 将私有插件声明为 npm 版本号，直接 npm install 可能出现 E404。
+
+4. 推荐运行同目录 preview-postgres.cmd，输入 deadlockbot 专用密码，确认 13 张表行数一致。
+   工具会在备份目录生成一份仅数据库设置不同的 koishi.yml，不会自动替换原配置。
+   仅当你确认切换且原配置自生成以来未改动时，把生成的 koishi.yml 复制到
+   deadlocknew\koishi_dev_env\deadlockbotV1.0，保留原文件备份。复制后直接执行第 5 步。
+   以下手动操作仅供参考，已完成复制的用户请勿再次修改。
+   切换连接需要你明确同意更改数据库设置。工具不会自动执行。仅编辑上述目录的 koishi.yml，
+   保持原有缩进和冒号后的随机编号不变。给原本启用的 database-sqlite 加上 ~，
+   去掉 ~database-postgres 开头的 ~。不要新增第二份配置。仅修改 PostgreSQL 下这五项：
+
+      host: 127.0.0.1
+      port: 5432
+      user: deadlockbot
+      password: '这里填专用密码'
+      database: deadlockbot
+
+   上面使用驱动 2.7.0 的 user 字段。若密码包含单引号，在 YAML 单引号字符串中写成两个单引号。
+   不要照抄占位文字。不要用管理员账号运行机器人。切换后不要上传配置或配置截图。
+5. 在 deadlockbotV1.0 目录的 PowerShell 中运行 npm.cmd run dev。先在暂停 QQ 消息接入的维护窗口验证，
+   查看数据库插件日志、用户数、绑定数和管理员权限，再恢复接入，测试绑定查询及比赛查询。
+   如果控制台提示缺表、权限或连接错误，请停止服务并保留日志，避免重复推送。
+
+回退
+
+尚未在 PostgreSQL 产生需要保留的新数据时，停止 Koishi，将原 koishi.yml 还原，确认原
+data\koishi.db 仍在，然后再启动。安装驱动出现依赖问题时，从完整备份恢复原开发环境。
+一旦 PostgreSQL 接受了新写入，直接切回 SQLite 会缺少这些新数据。先停止写入并备份两边，
+核对差异后再决定如何同步。不要删除任何一边的数据库。

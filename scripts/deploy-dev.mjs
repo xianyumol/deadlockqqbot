@@ -266,6 +266,19 @@ function installTarball(target, tarball) {
     rmSync(installed, { recursive: true, force: true })
     mkdirSync(installed, { recursive: true })
     extractTarGz(tarball, installed)
+    // The installed plugin is outside the source checkout on the server.
+    const history = spawnSync('git', ['log', '-50', '--format=%H%x09%(trailers:key=Deadlock-Notify,valueonly,separator=%x2C)%x09%s'], { cwd: root, encoding: 'utf8' })
+    if (history.status === 0 && history.stdout.trim()) {
+      const commits = history.stdout.trimEnd().split(/\r?\n/).map(line => {
+        const [id, marker, ...parts] = line.split('\t')
+        const title = parts.join(' ').trim()
+        const notify = marker ? marker === 'yes' : title !== '更新 Deadlock 机器人'
+        return { id, title, notify }
+      })
+      writeFileSync(join(installed, 'lib', 'git-history.json'), JSON.stringify(commits))
+    } else {
+      console.warn('未读取到 Git 提交记录，本次部署跳过机器人更新通报。')
+    }
     // Offline installs also need the canvas module and this machine's native binary.
     const canvas = join(root, 'node_modules', '@napi-rs', 'canvas')
     if (existsSync(canvas)) {

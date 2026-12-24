@@ -5,6 +5,7 @@ import type { Config } from '../src/config'
 import type { DeadlockStorage } from '../src/database'
 import { registerAutoAccept } from '../src/auto-accept'
 import { registerPatchFeed } from '../src/patches'
+import { AhoCorasick, createBeforeSendHandler } from '../src/output-censor'
 
 describe('Deadlock 补丁和请求处理', () => {
   it('每次查询检查版本，缓存译文，按目标推送一次且重启后不重复', async () => {
@@ -25,6 +26,7 @@ describe('Deadlock 补丁和请求处理', () => {
       bots: [{
         platform: 'onebot',
         selfId: '100',
+        async getGuildList() { return { data: [{ id: '200' }, { id: '201' }, { id: '200' }] } },
         async sendMessage(channel: string, content: string) {
           sent.push({ channel, content })
           return ['message-id']
@@ -57,9 +59,11 @@ describe('Deadlock 补丁和请求处理', () => {
     } as unknown as DeadlockClient
     const config = {
       uapiKey: 'test-key', timeout: 1000, outputMode: 'text', maxMessageLength: 400,
-      patchPushTargets: ['onebot:100:200', 'onebot:100:200'],
+      patchExcludedGroups: ['201'],
     } as Config
-    const feed = registerPatchFeed(ctx, config, client, storage)
+    const logs: string[] = []
+    const censor = createBeforeSendHandler(new AhoCorasick(['一些']), message => logs.push(message))
+    const feed = registerPatchFeed(ctx, config, client, storage, censor)
     assert.match(await feed.query(1), /中文译文[\s\S]+修复了一些问题/)
     assert.match(await feed.query(1), /测试补丁/)
     assert.equal(checks, 2)
@@ -72,7 +76,9 @@ describe('Deadlock 补丁和请求处理', () => {
     assert.equal(translations, 2)
     assert.equal(sent.length, 1)
     assert.equal(sent[0].channel, '200')
-    assert.match(sent[0].content, /更新通知[\s\S]+修复了一些问题/)
+    assert.match(sent[0].content, /更新通知[\s\S]+修复了\*\*问题/)
+    assert.doesNotMatch(sent[0].content, /一些/)
+    assert.match(logs[0], /命中违禁词：一些/)
 
     offline = true
     const restarted = registerPatchFeed(ctx, config, client, storage)

@@ -8,6 +8,11 @@ export interface Config {
   autoAcceptGroupInvites?: boolean
   patchPollMinutes?: number
   patchPushTargets?: string[]
+  patchPushEnabled?: boolean
+  patchExcludedGroups?: string[]
+  botUpdateEnabled?: boolean
+  botUpdateExcludedGroups?: string[]
+  broadcastExcludedGroups?: string[]
   baseUrl: string
   language: string
   timeout: number
@@ -40,7 +45,12 @@ export const Config: Schema<Config> = Schema.object({
   autoAcceptFriends: Schema.boolean().description('自动同意所有收到的好友申请，需要适配器支持。').default(false),
   autoAcceptGroupInvites: Schema.boolean().description('自动接受所有邀请机器人加入群组的请求，需要适配器支持。').default(false),
   patchPollMinutes: Schema.natural().min(1).max(1440).description('后台检查 Deadlock 更新的间隔，单位分钟。').default(10),
-  patchPushTargets: Schema.array(Schema.string()).description('更新推送群，格式 平台:机器人ID:频道ID，必要时附加 :群组ID。留空关闭自动推送。').default([]),
+  patchPushEnabled: Schema.boolean().description('自动向所在的 OneBot 群推送 Deadlock 更新。').default(true),
+  patchExcludedGroups: Schema.array(Schema.string()).description('不接收游戏更新的群号，每项一个。').default([]),
+  patchPushTargets: Schema.array(Schema.string()).description('兼容旧版的额外游戏更新目标，格式 平台:机器人ID:频道ID，可附加 :群组ID。OneBot 自动获取群列表。').default([]),
+  botUpdateEnabled: Schema.boolean().description('部署新 Git 版本后向所在群推送提交标题。').default(true),
+  botUpdateExcludedGroups: Schema.array(Schema.string()).description('不接收机器人更新的群号，每项一个。').default([]),
+  broadcastExcludedGroups: Schema.array(Schema.string()).description('不接收管理员群发的群号，每项一个。').default([]),
   apiKey: Schema.string().role('secret').description('Deadlock API Key，建议使用环境变量 DEADLOCK_API_KEY。').default(''),
   baseUrl: Schema.string().role('link').description('Deadlock API 服务地址。').default('https://api.deadlock-api.com'),
   language: Schema.string().description('英雄和段位资产的语言。').default('schinese'),
@@ -59,7 +69,7 @@ export const Config: Schema<Config> = Schema.object({
   roomResultPollInterval: Schema.number().role('ms').min(100).max(600000).description('自定义比赛开始后轮询对局 ID 和比赛结果的时间间隔，毫秒。').default(15000),
   outputCensorEnabled: Schema.boolean().description('是否启用出站违禁词检测；设为 false 时不加载词库，也不注册 before-send 过滤器。').default(true),
   outputCensorWordFile: Schema.string().description('出站违禁词词库 JSON 文件路径，相对 Koishi 应用目录；设为空字符串可禁用。').default('data/sensitive-words.json'),
-  outputCensorShowMatches: Schema.boolean().description('是否在控制台记录命中词条（去重，最多 5 个）和被拦截的原始消息。设为 false 时只记录通用提示。').default(true),
+  outputCensorShowMatches: Schema.boolean().description('是否在控制台记录命中词条（去重）和原始消息。设为 false 时只记录通用提示。').default(true),
   outputCensorAutoWhitelist: Schema.boolean().description('是否自动扫描插件自身编译代码，把代码中编写的静态文案字面量加入可信片段白名单；仅当命中的违禁词完整落在可信静态片段内时豁免，其余动态和用户输入内容仍会过滤。').default(true),
   outputCensorWhitelist: Schema.array(Schema.string()).description('出站违禁词精确白名单：整条纯文本消息与列表项完全相等时无条件放行，不区分内容来源。默认空；不要填写可能被用户原样复述的内容。').default([]),
   outputCensorWhitelistPatterns: Schema.array(Schema.string()).description('出站违禁词正则白名单：对整条纯文本消息做完整匹配（自动锚定 ^(?:...)$ 并启用 s 标志），命中时无条件放行；非法表达式启动时警告并忽略。').default([]),

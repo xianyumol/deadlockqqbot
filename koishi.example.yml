@@ -23,6 +23,11 @@ plugins:
     autoAcceptFriends: false
     autoAcceptGroupInvites: false
     patchPollMinutes: 10
+    patchPushEnabled: true
+    patchExcludedGroups: []
+    botUpdateEnabled: true
+    botUpdateExcludedGroups: []
+    broadcastExcludedGroups: []
     patchPushTargets: []
     # OneBot 示例格式：onebot:机器人QQ号:QQ群号
     apiKey: ${{ env.DEADLOCK_API_KEY }}

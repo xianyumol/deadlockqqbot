@@ -3,8 +3,9 @@ import { Context, h } from 'koishi'
 import { DeadlockClient } from './api'
 import { Config } from './config'
 import { DeadlockStorage } from './database'
-import { formatTimestamp, safe, splitMessage } from './format'
-import { CensorSession, OUTPUT_CENSOR_NOTICE } from './output-censor'
+import { formatTimestamp, safe } from './format'
+import { CensorSession } from './output-censor'
+import { createBroadcast, Delivery } from './broadcast'
 
 const CACHE_KEY = 'patch:latest'
 const TRANSLATION_RETRY_MS = 30 * 60_000
@@ -22,7 +23,7 @@ interface Patch {
 interface CachedPatch extends Patch {
   translatedParts: string[]
   retryAfter: number
-  pendingTargets: string[]
+  delivery?: Delivery
 }
 
 interface PatchResult {
@@ -113,6 +114,7 @@ export function registerPatchFeed(
   storage: DeadlockStorage,
   censor?: (session: CensorSession) => void,
 ): PatchFeed {
+  const broadcast = createBroadcast(ctx, config, censor)
   const targets = [...new Set((config.patchPushTargets ?? []).map(entry => entry.trim()))].filter(entry => {
     if (/^[^:\s]+:[^:\s]+:[^:\s]+(?::[^:\s]+)?$/.test(entry)) return true
     if (entry) ctx.logger.warn('有一条格式无效的 Deadlock 补丁推送目标。')
@@ -151,48 +153,6 @@ export function registerPatchFeed(
     }
   }
 
-  async function notify(patch: CachedPatch) {
-    const text = patchPage({ patch, stale: false }, 1, true)
-    const content = h.unescape(text)
-    const check = { content, elements: [{ type: 'text' }] }
-    censor?.(check)
-    const blocked = check.content !== content
-    let image: Buffer | undefined
-    if (!blocked && config.outputMode !== 'text') {
-      try {
-        image = await (await import('./cards')).renderQuery(text)
-      } catch {
-        ctx.logger.warn('补丁通知图片生成失败，改用文字。')
-      }
-    }
-    for (const entry of [...patch.pendingTargets]) {
-      if (disposed) return
-      const [platform, selfId, channel, guild] = entry.split(':')
-      const bot = ctx.bots.find(bot => bot.platform === platform && bot.selfId === selfId)
-      if (!bot) continue
-      try {
-        let sent = false
-        if (image) {
-          try {
-            sent = Boolean((await bot.sendMessage(channel, h.image(image, 'image/png'), guild))?.length)
-          } catch {
-            ctx.logger.warn('补丁通知图片发送失败，改用文字。')
-          }
-        }
-        if (!sent) {
-          for (const chunk of splitMessage(blocked ? OUTPUT_CENSOR_NOTICE : text, config.maxMessageLength, Infinity)) {
-            if (!(await bot.sendMessage(channel, chunk, guild))?.length) throw new Error('未收到消息 ID')
-          }
-        }
-      } catch {
-        ctx.logger.warn('Deadlock 更新通知发送失败，下次检查时重试。')
-        continue
-      }
-      patch.pendingTargets = patch.pendingTargets.filter(target => target !== entry)
-      await save(patch)
-    }
-  }
-
   async function refresh(): Promise<PatchResult | undefined> {
     let patch = (await storage.getAsset<CachedPatch>(CACHE_KEY, Infinity))?.data
     let newest: Patch | undefined
@@ -209,14 +169,17 @@ export function registerPatchFeed(
         ...newest,
         translatedParts: [],
         retryAfter: 0,
-        pendingTargets: isNew ? targets : patch?.pendingTargets ?? [],
+        delivery: isNew ? { sent: [], complete: config.patchPushEnabled === false } : patch?.delivery,
       }
       await save(patch)
     }
     if (!patch) return
     await translate(patch)
-    patch.pendingTargets = patch.pendingTargets.filter(target => targets.includes(target))
-    if (patch.pendingTargets.length && !disposed) await notify(patch)
+    if (config.patchPushEnabled !== false && patch.delivery && !patch.delivery.complete && !disposed) {
+      const text = patchPage({ patch, stale: false }, 1, true)
+      const current = patch
+      await broadcast(text, config.patchExcludedGroups, targets, patch.delivery, () => save(current))
+    }
     return { patch, stale: !newest || newest.publishedAt < patch.publishedAt }
   }
 
@@ -224,9 +187,13 @@ export function registerPatchFeed(
     return pending ??= refresh().finally(() => { pending = undefined })
   }
 
-  if (targets.length) {
-    const poll = () => checkLatest().catch(() => ctx.logger.warn('Deadlock 补丁后台检查失败。'))
+  if (config.patchPushEnabled !== false) {
+    const poll = () => {
+      if (!targets.length && !ctx.bots.some(bot => bot.platform === 'onebot' && bot.isActive)) return
+      return checkLatest().catch(() => ctx.logger.warn('Deadlock 补丁后台检查失败。'))
+    }
     ctx.on('ready', () => { void poll() })
+    ctx.on('bot-status-updated', bot => { if (bot.platform === 'onebot' && bot.isActive) void poll() })
     ctx.setInterval(() => { void poll() }, (config.patchPollMinutes ?? 10) * 60_000)
   }
 

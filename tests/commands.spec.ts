@@ -350,6 +350,7 @@ describe('Deadlock 指令', () => {
     app.plugin(HTTP as any)
     app.plugin(plugin, {
       outputMode: 'text',
+      patchPushEnabled: false,
       commandCooldownSeconds: 0,
       commandLimitCount: 0,
       apiKey: 'not-a-real-key',
@@ -381,15 +382,20 @@ describe('Deadlock 指令', () => {
     assert.doesNotMatch(playerText, /最近比赛：|【最近比赛】|【常用英雄】|#98|#99|"(account_id|personaname|match_id)":/)
   })
 
-  it('图片模式先检查昵称，拦截后只回复通用提示', async () => {
+  it('图片模式替换昵称后继续生成图片，回退文字也已过滤', async () => {
     const wordFile = join(__dirname, `card-filter-${process.pid}.json`)
     writeFileSync(wordFile, JSON.stringify(['测试玩家']), { flag: 'wx' })
     try {
       const cards = await startApp({ outputMode: 'image', outputCensorWordFile: wordFile, outputCensorAutoWhitelist: false })
       try {
         const user = cards.mock.client('card-filter')
-        assert.deepEqual(await user.receive('player 1'), ['命中违禁词'])
-        assert.deepEqual(await user.receive('hero-stats 1'), ['命中违禁词'])
+        for (const command of ['player 1', 'hero-stats 1']) {
+          const messages = await user.receive(command)
+          assert.ok(messages[0]?.startsWith('<img'), command)
+          const fallback = messages.slice(1).join('\n')
+          assert.doesNotMatch(fallback, /测试玩家|命中违禁词/)
+          if (fallback) assert.match(fallback, /\*/)
+        }
       } finally {
         await cards.stop()
       }
@@ -443,6 +449,18 @@ describe('Deadlock 指令', () => {
       assert.equal(matchHonors({ players: [{ account_id: 2, accolades: [] }] }, 1), '未知')
     } finally {
       await cards.stop()
+    }
+  })
+
+  it('管理员名单可查询，普通用户不能群发，管理员可以调用群发', async () => {
+    const instance = await startApp({ roomAdmins: ['mock:sender'] })
+    try {
+      const user = instance.mock.client('guest')
+      await user.shouldReply('admins', /mock:sender/)
+      await user.shouldReply('群发 测试', /仅机器人管理员可以群发/)
+      await instance.mock.client('sender').shouldReply('broadcast 测试', /未找到 OneBot/)
+    } finally {
+      await instance.stop()
     }
   })
 
