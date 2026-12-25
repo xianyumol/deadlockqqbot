@@ -6,8 +6,13 @@ interface Tile { tile: number | null }
 export interface Gear extends Tile {
   slot: 'weapon' | 'vitality' | 'spirit'
   tier: number
+  detail?: {
+    key: string; cost?: number; components: string[]; attributes: string[]; effects: string[]
+  }
   christmas?: { cost: number; active: boolean; related: boolean }
   shop: boolean
+  imageUrl?: string
+  shopIcon?: boolean
   name: string
 }
 interface Catalogue {
@@ -29,6 +34,9 @@ function readCatalogue(): Catalogue {
 }
 export const icons = readCatalogue()
 
+// Only the shipped atlas and the Chinese upgrade asset endpoint provide names.
+export const equipmentNames = new Set(Object.values(icons.gear).map(g => g.name).filter(Boolean))
+
 export interface ItemSource {
   gear: Record<number, Gear>
   note: string
@@ -45,17 +53,47 @@ export interface Upgrade {
   is_active_item?: boolean
   image?: string
   shop_image?: string
+  component_items?: string[]
+  description?: Record<string, string>
+  properties?: Record<string, { label?: string; value?: string; postfix?: string; tooltip_section?: string }>
+
+}
+
+function itemDetail(row: Upgrade): Gear['detail'] {
+  const clean = (s: string) => s.replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|\r?\n/g, '').replace(/\s+/g, ' ').trim()
+  const effects = Object.values(row.description ?? {}).filter(v => typeof v === 'string').map(clean).filter(Boolean)
+  const attributes: string[] = []
+  for (const [key, p] of Object.entries(row.properties ?? {})) {
+    if (!p?.label || !p.value || parseFloat(p.value) === 0 || !Number.isFinite(parseFloat(p.value))) continue
+    if (!p.tooltip_section && !['AbilityCooldown', 'AbilityCastRange', 'AbilityDuration', 'ProcBonusMagicDamage'].includes(key)) continue
+    const unit = p.postfix ?? ''
+    const value = unit ? parseFloat(p.value) + unit : p.value
+    attributes.push(clean(p.label) + ' ' + value)
+  }
+  return {
+    key: row.class_name, cost: row.cost, components: row.component_items ?? [],
+    attributes: [...new Set(attributes)], effects: [...new Set(effects)],
+  }
 }
 
 // Keep sprite indices out of persistent snapshots. The atlas may change on deployment.
 export function compactUpgrades(rows: Upgrade[]) {
-  const data: Record<number, Pick<Gear, 'slot' | 'tier' | 'name' | 'christmas'>> = {}
+  const data: Record<number, Pick<Gear, 'slot' | 'tier' | 'name' | 'christmas' | 'detail' | 'imageUrl' | 'shopIcon'>> = {}
   for (const row of rows) {
     if (row?.type !== 'upgrade' || !Number.isSafeInteger(row.id) || !Number.isInteger(row.item_tier)
       || !['weapon', 'vitality', 'spirit'].includes(row.item_slot_type)) continue
     const item: typeof data[number] = {
-      slot: row.item_slot_type, tier: row.item_tier,
+      slot: row.item_slot_type, tier: row.item_tier, detail: itemDetail(row),
       name: typeof row.name === 'string' && /[\u4e00-\u9fff]/.test(row.name) ? row.name.trim() : '',
+    }
+    if (icons.gear[row.id]?.tile == null) {
+      const url = [row.shop_image,row.image].find(s => typeof s === 'string' &&
+        /^https:\/\/assets-bucket\.deadlock-api\.com\/[\w./%-]+\.(png|webp)$/i.test(s))
+      if (url) {
+        item.imageUrl = url
+        item.shopIcon = url === row.shop_image
+      }
     }
     if ([row.image, row.shop_image].some(url => typeof url === 'string' && url.includes('/seasonal/christmas/'))) {
       if (typeof row.cost !== 'number' || !Number.isFinite(row.cost) || typeof row.is_active_item !== 'boolean') {
@@ -77,9 +115,10 @@ export function mapUpgrades(data: ReturnType<typeof compactUpgrades>): Record<nu
   for (const [key, item] of Object.entries(data)) {
     const id = Number(key)
     const local = icons.gear[id]
+    if (item.name) equipmentNames.add(item.name)
     gear[id] = {
       ...item, name: item.name || local?.name || '待翻译道具',
-      tile: local?.tile ?? null, shop: local?.shop ?? false,
+      tile: local?.tile ?? null, shop: item.shopIcon ?? local?.shop ?? false,
     }
   }
   return gear

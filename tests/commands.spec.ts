@@ -9,6 +9,7 @@ import { HTTP } from '@koishijs/plugin-http'
 import mock from '@koishijs/plugin-mock'
 import { Config } from '../src/config'
 import * as plugin from '../src'
+import { CopyList } from '../src/number-copy'
 import { HELP_ENTRIES } from '../src/help'
 import { matchHonors } from '../src/player-card'
 
@@ -87,7 +88,7 @@ const MATCH_METADATA = {
     duration_s: 2400,
     winning_team: 1,
     players: [
-      { account_id: 1, hero_id: 1, team: 0, kills: 10, deaths: 2, assists: 3, net_worth: 30000 },
+      { account_id: 1, hero_id: 1, team: 0, kills: 10, deaths: 2, assists: 3, net_worth: 30000, items: [{ item_id: 1998374645 }] },
       { account_id: 2, hero_id: 1, team: 1, kills: 4, deaths: 6, assists: 2, net_worth: 20000 },
       ...Array.from({ length: 9 }, (_, index) => ({
         account_id: index + 4, hero_id: 1, team: index < 5 ? 0 : 1, kills: index, deaths: 4, assists: 8,
@@ -281,13 +282,34 @@ describe('Deadlock 指令', () => {
         distributionCalls += 1
         return json(response, [{ badge_level: 62, total_matches: 100, unique_players: 20 }])
       }
+      if (url.pathname === '/v1/analytics/hero-stats') {
+        return json(response, Array.from({ length: 12 }, (_, i) => ({ hero_id: i+1, matches: 200, wins: 120-i })))
+      }
+      if (url.pathname === '/v1/builds') {
+        const id = Number(url.searchParams.get('build_id'))
+        return json(response, [{ hero_build: { hero_id: 1, hero_build_id: id, name: id === 77 ? '方案甲' : '方案乙',
+          details: { mod_categories: [
+            { name:'#Citadel_HeroBuilds_EarlyGame', mods: Array(9).fill({ability_id:1998374645}) },
+            { name:'后期替换', optional:true, mods:[{ability_id:334300056}] },
+          ], ability_order: { currency_changes: [{ability_id:491391007,delta:-1}] } },
+        } }])
+      }
+      if (url.pathname === '/v1/analytics/item-stats') {
+        if (url.searchParams.get('hero_build_id') === '88')
+          return json(response, [{ item_id:1998374645, wins:25, matches:50, sold:5, avg_buy_time_s:190 }])
+        return json(response, [{ item_id: 1998374645, wins: 60, matches: 100, sold: 25, avg_buy_time_s: 246 }])
+      }
+      if (url.pathname === '/v1/analytics/ability-order-stats') {
+        return json(response, [{ abilities: Array(4).fill([491391007,3516947824,1593133799,1142270357]).flat(),
+          avg_upgrade_times_s: Array(16).fill(60), matches: 150, wins: 90 }])
+      }
       if (url.pathname === '/v1/analytics/build-item-stats') {
         return json(response, [{ item_id: 1998374645, builds: 12 }, { item_id: 334300056, builds: 8 }])
       }
       if (url.pathname === '/v1/analytics/hero-build-stats') {
         return json(response, [{
           hero_id: 1, hero_build_id: 77, bucket: 0, wins: 6, losses: 4, matches: 10, players: 5,
-        }])
+        }, { hero_id:1, hero_build_id:88, bucket:0, wins:5, losses:4, matches:9, players:4 }])
       }
       if (url.pathname === '/v1/analytics/hero-counter-stats') {
         return json(response, [{
@@ -380,7 +402,7 @@ describe('Deadlock 指令', () => {
     assert.match(messages[0], /当前段位：测试段位 2/)
     assert.match(messages[0], /Steam 链接：https:\/\/steamcommunity\.com\/profiles\/1/)
     assert.match(messages[0], /胜率：50\.0%（10 场 5 胜）/)
-    assert.match(messages[0], /爆头率（武器-强击伤害百分比）：25\.0%/)
+    assert.match(messages[0], /爆头率：25\.0%/)
     assert.match(messages[0], /统计数据更新于 \d{4}\/\d{2}\/\d{2}/)
     assert.doesNotMatch(playerText, /<img/)
     assert.doesNotMatch(playerText, /最近比赛：|【最近比赛】|【常用英雄】|#98|#99|"(account_id|personaname|match_id)":/)
@@ -388,7 +410,7 @@ describe('Deadlock 指令', () => {
 
   it('图片模式替换昵称后继续生成图片，回退文字也已过滤', async () => {
     const wordFile = join(__dirname, `card-filter-${process.pid}.json`)
-    writeFileSync(wordFile, JSON.stringify(['测试玩家']), { flag: 'wx' })
+    writeFileSync(wordFile, JSON.stringify(['测试玩家', '秘术爆发', '30,000']), { flag: 'wx' })
     try {
       const cards = await startApp({ outputMode: 'image', outputCensorWordFile: wordFile, outputCensorAutoWhitelist: false })
       try {
@@ -398,10 +420,11 @@ describe('Deadlock 指令', () => {
           assert.ok(messages[0]?.startsWith('<img'), command)
           if (command === 'match 99') {
             const png = Buffer.from(messages[0].match(/base64,([a-zA-Z0-9+/=]+)/)![1], 'base64')
-            assert.equal(png.readUInt32BE(16), 2000, '替换昵称后仍应保留对局战报版式')
+            assert.equal(png.readUInt32BE(16), 2000, '昵称被过滤、装备和数字豁免后仍保留 6v6 战报版式')
           }
           const fallback = messages.slice(1).join('\n')
           assert.doesNotMatch(fallback, /测试玩家|命中违禁词/)
+          if (fallback && command === 'match 99') assert.match(fallback, /30,000[\s\S]+秘术爆发/)
           if (fallback) assert.match(fallback, /\*/)
         }
       } finally {
@@ -435,7 +458,7 @@ describe('Deadlock 指令', () => {
         return ['card-sent']
       }
       for (const command of [
-        '查询 1', '段位 1', '出装', '圣诞物品', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
+        '查询 1', '段位 1', '出装', '推荐出装 测试英雄 2', '圣诞物品', 'matches 1', 'mates 1', 'ranks 1,2', 'hero-stats 1', 'match 99',
         'help', '2', 'help 3', 'help rank', 'patch',
       ]) {
         const replies = await user.receive(command)
@@ -445,8 +468,15 @@ describe('Deadlock 指令', () => {
         assert.ok(data)
         const png = Buffer.from(data[1], 'base64')
         assert.equal(png.readUInt32BE(0), 0x89504e47)
-        assert.equal(png.readUInt32BE(16), command === 'match 99' ? 2000 : command === '圣诞物品' ? 1320 : 1080)
+        assert.equal(png.readUInt32BE(16), command === 'match 99' ? 2000 : command === '推荐出装 测试英雄 2' ? 1360 : command === '圣诞物品' ? 1320 : 1080)
       }
+      await user.receive('查询 1')
+      assert.deepEqual(await user.receive('2'),['76561197960265729'])
+      await user.receive('比赛 99')
+      assert.deepEqual(await user.receive('1'),['99'])
+      assert.deepEqual(await user.receive('2'),['1'])
+      await user.receive('战绩 1')
+      assert.deepEqual(await user.receive('2'),['98'])
       await user.shouldReply('help 不存在', /未找到指令/)
       await user.shouldReply('bind 1', /已完成绑定/)
       fail = true
@@ -462,7 +492,7 @@ describe('Deadlock 指令', () => {
       assert.doesNotMatch(text, /<img/)
       await user.shouldReply('matches 1', /【近期比赛】/)
       await user.shouldReply('圣诞物品 武器 800', /【圣诞物品图鉴】[\s\S]*冰锥弹/)
-      await user.shouldReply('patch', /【Deadlock 最新更新】/)
+      await user.shouldReply('patch', /【Deadlock 游戏更新】/)
       assert.equal(matchHonors({ players: [{ account_id: 1, accolades: [] }] }, 1), '无')
       assert.equal(matchHonors({ players: [{ account_id: 2, accolades: [] }] }, 1), '未知')
     } finally {
@@ -534,7 +564,7 @@ describe('Deadlock 指令', () => {
     assert.match(rankMessages[0], /【段位信息】[\s\S]*Steam 链接：https:\/\/steamcommunity\.com\/profiles\/1/)
     assert.match(rankMessages[0], /当前段位：测试段位 2/)
     assert.match(rankMessages[0], /胜率：50\.0%（10 场 5 胜）/)
-    assert.match(rankMessages[0], /爆头率（武器-强击伤害百分比）：25\.0%/)
+    assert.match(rankMessages[0], /爆头率：25\.0%/)
     assert.doesNotMatch(rankMessages[0], /<img[^>]+src="data:image\/png;base64,/)
     assert.doesNotMatch(rankMessages[0], /最近排位：|【常用英雄】/)
     assert.match(rankMessages[1], /【最近排位】[\s\S]*最近排位：#88[\s\S]*排位变化：\+12/)
@@ -564,7 +594,7 @@ describe('Deadlock 指令', () => {
     const playerMessages = await client.receive('player 2')
     const playerText = playerMessages.join('\n')
     assert.match(playerText, /胜率：暂无数据/)
-    assert.match(playerText, /爆头率（武器-强击伤害百分比）：暂无数据/)
+    assert.match(playerText, /爆头率：暂无数据/)
     assert.doesNotMatch(playerText, /最近比赛：|【最近比赛】|【常用英雄】/)
   })
 
@@ -614,6 +644,88 @@ describe('Deadlock 指令', () => {
     assert.match(board, /数据日期：\d{4}-\d{2}-\d{2}/)
     await client.shouldReply('leaderboard Asia --hero test', /【英雄排行榜】Asia｜测试英雄/)
     await client.shouldReply('leaderboard Mars', /地区无效/)
+  })
+
+  it('中文分析指令使用真实接口结构，出装与加点共用入口', async () => {
+    const guide = (await client.receive('推荐出装 测试英雄')).join('\n')
+    assert.match(guide,/150 场[\s\S]+60\.0%[\s\S]+秘术爆发[\s\S]+4:06[\s\S]+售出 25\.0%/)
+    assert.equal((await client.receive('技能加点 测试英雄')).join('\n'),guide)
+    await client.shouldReply('英雄分析 测试英雄', /胜率 60\.0%[\s\S]+秘术爆发/)
+    await client.shouldReply('版本强度', /胜率前十[\s\S]+测试英雄/)
+    await client.shouldReply('道具详情 秘术爆发', /【道具详情】[\s\S]*秘术爆发/)
+    await client.shouldReply('近期状态 1', /胜率 50\.0%[\s\S]+1 连胜/)
+    await client.shouldReply('实力对比 1 2', /实力对比[\s\S]+爆头率 = Σ/)
+    await client.shouldReply('查询机器人更新', /【查询机器人更新】/)
+    await client.shouldReply('更新日志', /【查询机器人更新】/)
+    await client.shouldReply('游戏更新', /【Deadlock 游戏更新】/)
+    const report = (await client.receive('比赛分析 99')).join('\n')
+    assert.match(report, /比赛分析[\s\S]*隐王[\s\S]*源祖[\s\S]*参团率/)
+  })
+
+  it('复制不改变数字精度和前导零，也不误收时间、伤害或示例中的号码', () => {
+    const numbers = new CopyList()
+    const result = numbers.annotate([
+      '【自定义房间】房间码 001234',
+      '对局 ID：158875533',
+      '大厅 ID：10001000100010001',
+      '玩家伤害 123,456  2026/12/24  03:20',
+      '房间码 001234',
+      '示例：绑定 76561199741257120',
+      '匹配到多个玩家，请改用 SteamID3（候选：100、200）',
+    ].join('\n'))
+    assert.deepEqual(numbers.values,['001234','158875533','10001000100010001','100','200'])
+    assert.match(result,/〔4〕100、〔5〕200/)
+    const admins = new CopyList()
+    admins.annotate('【机器人管理员】\nonebot:01234567\n99887766')
+    assert.deepEqual(admins.values,['01234567','99887766'])
+  })
+
+  it('回复编号只发原数字，群聊必须 @，按人、群和最近查询隔离', async () => {
+    const group = app.mock.client('copy-user','copy-group')
+    const at = h.at(app.bots[0].selfId).toString() + ' '
+    const text = (await group.receive(at + '战绩 1')).join('\n')
+    assert.match(text,/1\. #99[\s\S]+2\. #98[\s\S]+回复编号/)
+    assert.deepEqual(await group.receive('1'),[])
+    assert.deepEqual(await app.mock.client('different','copy-group').receive(at+'1'),[])
+    assert.deepEqual(await app.mock.client('copy-user','other-group').receive(at+'1'),[])
+    assert.deepEqual(await group.receive(at+'1'),['99'])
+    assert.deepEqual(await group.receive(at+'2'),['98'])
+    await group.receive(at+'比赛 99')
+    assert.deepEqual(await group.receive(at+'2'),['1'])
+    await group.receive(at+'帮助')
+    await group.shouldReply(at+'2',/玩家段位信息和比赛查询/)
+    const user = app.mock.client('copy-direct')
+    await user.receive('查询 1')
+    assert.deepEqual(await user.receive('2'),['76561197960265729'])
+    await user.receive('英雄构筑 测试英雄')
+    assert.deepEqual(await user.receive('1'),['77'])
+    await user.receive('推荐出装 测试英雄')
+    assert.match((await user.receive('2')).join('\n'),/【方案 2】方案乙/)
+    await user.receive('批量查询 1,2')
+    assert.deepEqual(await user.receive('2'),['2'])
+    await user.receive('绑定 1')
+    assert.deepEqual(await user.receive('1'),['1'])
+  })
+
+  it('整套构筑保留第九件和备选，按群、用户隔离序号选择，使用所选构筑的购买统计', async () => {
+    const group = app.mock.client('picker','a')
+    const mention = h.at(app.bots[0].selfId).toString() + ' '
+    const first = (await group.receive(mention + '推荐出装 测试英雄')).join('\n')
+    assert.equal(first.match(/秘术爆发/g)?.length,9)
+    assert.match(first,/【前期】[\s\S]*【后期替换】备选/)
+    assert.doesNotMatch(first,/1998374645|334300056|item_id/)
+    assert.deepEqual(await group.receive('2'),[])
+    assert.deepEqual(await app.mock.client('picker','b').receive(mention+'2'),[])
+    assert.deepEqual(await app.mock.client('other','a').receive(mention+'2'),[])
+    const second = (await group.receive(mention+'2')).join('\n')
+    assert.match(second,/【方案 2】方案乙[\s\S]+3:10 购入[\s\S]+售出 10\.0%/)
+    assert.equal((await group.receive(mention+'推荐出装 测试英雄 2')).join('\n'),second)
+    await group.shouldReply(mention+'推荐出装 测试英雄 9',/请选择 1 至 2/)
+    const direct = app.mock.client('direct-picker')
+    await direct.receive('推荐出装 测试英雄')
+    assert.match((await direct.receive('2')).join('\n'),/【方案 2】方案乙/)
+    await direct.receive('帮助')
+    await direct.shouldReply('2',/玩家段位信息和比赛查询/)
   })
 
   it('rank-distribution 与 build-items 输出业务摘要', async () => {
@@ -827,7 +939,8 @@ describe('Deadlock 指令', () => {
     await client.receive('help')
     const menuPlayer = (await client.receive('player 1')).join('\n')
     assert.match(menuPlayer, /【玩家资料】/)
-    await client.shouldNotReply('2')
+    assert.deepEqual(await client.receive('2'), ['76561197960265729'])
+    await client.shouldNotReply('3')
   })
 
   it('旧 dl 和 hero 指令不再注册', async () => {
@@ -936,7 +1049,7 @@ describe('Deadlock 指令', () => {
     assert.match(playerAMessages[0], /Steam 链接：https:\/\/steamcommunity\.com\/profiles\/1/)
     assert.match(playerAMessages[0], /当前段位：测试段位 2/)
     assert.match(playerAMessages[0], /胜率：50\.0%（10 场 5 胜）/)
-    assert.match(playerAMessages[0], /爆头率（武器-强击伤害百分比）：25\.0%/)
+    assert.match(playerAMessages[0], /爆头率：25\.0%/)
     assert.doesNotMatch(playerA, /最近比赛：|【最近比赛】|【常用英雄】|dl\.matches/)
 
     const playerBMessages = await clientB.receive('player')

@@ -6,6 +6,7 @@ import { registerCommands } from './commands'
 import { registerHelpMenu } from './help-menu'
 import { registerOutputCensor } from './output-censor'
 import { registerSlashPrefixCompatibility } from './prefix'
+import { registerNumberCopy } from './number-copy'
 import { registerRoomResultPoller } from './room-results'
 import { registerAutoAccept } from './auto-accept'
 import { registerPatchFeed } from './patches'
@@ -28,7 +29,8 @@ export function apply(ctx: Context, config: Config) {
   const patches = registerPatchFeed(ctx, config, client, storage, censor)
   const broadcast = createBroadcast(ctx, config, censor)
   registerVersionNotice(ctx, config, storage, broadcast)
-  registerCommands(ctx, config, client, storage, helpMenu, censor, patches, broadcast)
-  registerRoomResultPoller(ctx, config, client, storage)
+  const copies = registerNumberCopy(ctx)
+  registerCommands(ctx, config, client, storage, copies, helpMenu, censor, patches, broadcast)
+  registerRoomResultPoller(ctx, config, client, storage, copies)
   ctx.on('dispose', () => client.dispose())
 }

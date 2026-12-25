@@ -1,3 +1,4 @@
+import { equipmentNames } from './loadout'
 import { localizedSignatures } from './help'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, isAbsolute, join, resolve } from 'node:path'
@@ -359,7 +360,7 @@ function normalizeTrustedLiterals(literals: Iterable<string> | undefined): strin
   return Array.from(unique).sort((a, b) => b.length - a.length || a.localeCompare(b))
 }
 
-function buildTrustedCoverage(content: string, sortedLiterals: string[]): boolean[] {
+function buildTrustedCoverage(content: string, sortedLiterals: Iterable<string>): boolean[] {
   const coverage = new Array<boolean>(content.length).fill(false)
   for (const literal of sortedLiterals) {
     let from = 0
@@ -644,12 +645,15 @@ export function createBeforeSendHandler(
 
     const matches = automaton.findAll(content).filter(match => match.word !== '.com')
     if (!matches.length) return
-    let hits = matches
-    if (trustedLiterals.length) {
-      const coverage = buildTrustedCoverage(content, trustedLiterals)
-      hits = matches.filter(match => !isTrustedMatch(match, coverage))
-      if (!hits.length) return
+    // Include the full matched span so a dictionary entry such as "123" or
+    // the last two characters of an item cannot corrupt a longer data field.
+    const equipment = buildTrustedCoverage(content, equipmentNames)
+    for (const token of content.matchAll(/[+\-−]?\p{Nd}+(?:[.,，:：/－-]\p{Nd}+)*[%％kKmM]?/gu)) {
+      equipment.fill(true, token.index, token.index! + token[0].length)
     }
+    const coverage = trustedLiterals.length ? buildTrustedCoverage(content, trustedLiterals) : []
+    const hits = matches.filter(m => !isTrustedMatch(m, equipment) && !isTrustedMatch(m, coverage))
+    if (!hits.length) return
     session.content = automaton.replace(content, '*', hits)
     const logNotice = formatOutputCensorNotice(showMatches ? hits.map(match => match.word) : [])
     log(showMatches ? `${logNotice}。原始消息：${JSON.stringify(content)}` : logNotice)

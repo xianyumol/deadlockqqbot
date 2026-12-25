@@ -73,6 +73,26 @@ function publicProfile(profile: SteamProfile): SteamProfile {
 }
 
 type HttpClient = Context['http']
+export interface HeroSample { hero_id: number; wins: number; matches: number }
+interface PublishedBuild {
+  hero_build?: {
+    hero_build_id: number; hero_id: number; name?: string
+    details?: {
+      mod_categories?: { name?: string; optional?: boolean; mods?: { ability_id: number }[] }[]
+      ability_order?: { currency_changes?: { ability_id: number; delta: number }[] }
+    }
+  }
+}
+
+export interface BuildOption {
+  id: number; name: string; matches: number; wins: number; players: number
+  groups: { name: string; optional: boolean; ids: number[] }[]
+  abilities: number[]
+}
+
+export interface ItemSample { item_id: number; wins: number; matches: number; sold: number; avg_buy_time_s: number }
+export interface SkillSample { abilities: number[]; matches: number; wins: number; avg_upgrade_times_s: number[] }
+
 type Query = Record<string, string | number | boolean>
 
 interface CacheEntry<T> {
@@ -380,10 +400,79 @@ export class DeadlockClient {
     )
   }
 
+  // 固定缓存键，按小时更新，避免每次查询生成新的时间戳快照。
+  async getBalanceWindow() {
+    return this.cache.memory('meta-window', 15 * 60_000, async () => {
+      const end = Math.floor(Date.now() / 3600000) * 3600
+      const patches = await this.getPatches().catch(() => [])
+      const start = Math.max(0, ...patches.map(p => Date.parse((p as { pub_date?: string })?.pub_date ?? '') / 1000)
+        .filter(t => t > 0 && t < end))
+      return { start: start || end - 7 * 86400, end, patch: !!start }
+    })
+  }
+
+  async getHeroSamples(start: number, end: number, previous = false) {
+    return this.cache.ttl('meta:' + (previous ? 'previous' : 'current'), 1800_000, 86400_000, async () => {
+      const params = { bucket: 'no_bucket', min_unix_timestamp: start, max_unix_timestamp: end - 1 }
+      const rows = ensureArray(await this.request<HeroSample[]>('A30', { params }), '英雄表现')
+      return { start, end, rows: rows.map(({ hero_id, matches, wins }) => ({ hero_id, matches, wins })) }
+    })
+  }
+
+  async getBuildOptions(heroId: number) {
+    return this.cache.ttl('guide-plans:' + heroId, 3600_000, 86400_000, async () => {
+      const params = { hero_ids: heroId, bucket: 'no_bucket', min_unix_timestamp: Math.floor(Date.now()/1000) - 7*86400,
+        game_mode: 'normal', match_mode: 'ranked,unranked', min_matches: 5 }
+      const rows = ensureArray(await this.request<HeroBuildStats[]>('A9', { params }), '热门构筑')
+      const top = rows.filter(r => r.hero_id === heroId && r.hero_build_id > 0 && r.matches > 0)
+        .sort((a,b) => b.matches-a.matches || a.hero_build_id-b.hero_build_id).slice(0,5)
+      const options = await Promise.allSettled(top.map(async (row): Promise<BuildOption> => {
+        const id = row.hero_build_id
+        const results = await this.request<PublishedBuild[]>('B4', {
+          params: { hero_id: heroId, build_id: id, only_latest: true, limit: 1 },
+        })
+        const plan = results[0]?.hero_build
+        if (plan?.hero_id !== heroId || plan.hero_build_id !== id) throw new Error('构筑与英雄不符')
+        const groups = (plan.details?.mod_categories ?? []).map(group => ({
+          name: (group.name ?? '').replace(/\s+/g,' ').trim().slice(0,80), optional: group.optional === true,
+          ids: (group.mods ?? []).map(m => m.ability_id).filter(id => Number.isSafeInteger(id) && id > 0),
+        })).filter(group => group.ids.length)
+        if (!groups.length) throw new Error('构筑没有物品')
+        const abilities = (plan.details?.ability_order?.currency_changes ?? [])
+          .filter(c => c.delta < 0).map(c => c.ability_id)
+        return { id, groups, abilities, matches: row.matches, wins: row.wins, players: row.players,
+          name: (plan.name ?? '').replace(/\s+/g,' ').trim().slice(0,100) || '未命名方案' }
+      }))
+      const plans = options.flatMap(r => r.status === 'fulfilled' ? [r.value] : [])
+      if (!plans.length && top.length) throw new Error('暂时无法读取构筑明细')
+      return plans
+    })
+  }
+
+  async getItemSamples(heroId: number, buildId?: number) {
+    const key = 'shopping:' + heroId + (buildId ? ':' + buildId : '')
+    return this.cache.ttl(key, 3600_000, 86400_000, async () => {
+      const params: Query = { hero_id: heroId, min_unix_timestamp: Math.floor(Date.now() / 1000) - 7 * 86400 }
+      if (buildId) params.hero_build_id = buildId
+      return ensureArray(await this.request<ItemSample[]>('A31', { params }), '购买统计')
+    })
+  }
+
+  async getSkillSamples(heroId: number) {
+    return this.cache.ttl('skill-order:full:' + heroId, 3600_000, 86400_000, async () => {
+      const params = { hero_id: heroId, min_unix_timestamp: Math.floor(Date.now() / 1000) - 7 * 86400,
+        min_matches: 100, min_ability_upgrades: 16, max_ability_upgrades: 16 }
+      const rows = ensureArray(await this.request<SkillSample[]>('A32', { params }), '技能顺序')
+      return rows.filter(r => r.matches >= 100 && r.abilities?.length === 16)
+        .sort((a,b) => b.matches - a.matches).slice(0, 10)
+        .sort((a,b) => b.wins / b.matches - a.wins / a.matches || b.matches - a.matches)
+    })
+  }
+
   async getItems(): Promise<ItemSource> {
     return this.cache.memory('items:schinese', 60_000, async () => {
       try {
-        const snapshot = await this.cache.ttl('items:schinese:v1', 3600_000, 7 * 86400_000, async () => {
+        const snapshot = await this.cache.ttl('items:schinese:v3', 3600_000, 7 * 86400_000, async () => {
           const rows = await this.request<Upgrade[]>('E2', { params: { language: 'schinese' } })
           return compactUpgrades(ensureArray(rows, '物品列表'))
         })

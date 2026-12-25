@@ -31,11 +31,14 @@ import {
 const EMPTY = '—'
 const STEAM_ID64_BASE = 76561197960265728n
 
+export function steamId64(accountId: number) {
+  return (BigInt(accountId) + STEAM_ID64_BASE).toString()
+}
+
 export function steamProfileUrl(player: ResolvedPlayer): string {
   const profileUrl = player.profile?.profileurl?.trim()
   if (profileUrl && /^https?:\/\//i.test(profileUrl)) return profileUrl
-  const steamId64 = BigInt(player.accountId) + STEAM_ID64_BASE
-  return `https://steamcommunity.com/profiles/${steamId64.toString()}`
+  return `https://steamcommunity.com/profiles/${steamId64(player.accountId)}`
 }
 
 export function safe(value: unknown): string {
@@ -147,12 +150,15 @@ export function formatPercentRate(value: number): string {
   return `${formatNumber(percent, 1)}%`
 }
 
+export const headshotFormula = '爆头率 = Σ(各英雄强击率×场次) ÷ 有效总场次'
+
 function playerStatsLines(stats: PlayerStatsSummary | undefined): string[] {
-  if (!stats) return ['胜率：暂无数据', '爆头率（武器-强击伤害百分比）：暂无数据']
+  if (!stats) return ['胜率：暂无数据', '爆头率：暂无数据', headshotFormula]
   if (stats.error && stats.winRate === undefined && stats.headshotRate === undefined) {
     return [
       `胜率：暂不可用（${safe(stats.error)}）`,
-      `爆头率（武器-强击伤害百分比）：暂不可用（${safe(stats.error)}）`,
+      `爆头率：暂不可用（${safe(stats.error)}）`,
+      headshotFormula,
     ]
   }
   const winRate = stats.winRate === undefined
@@ -162,7 +168,8 @@ function playerStatsLines(stats: PlayerStatsSummary | undefined): string[] {
   const headshot = stats.headshotRate === undefined ? '暂无数据' : formatPercentRate(stats.headshotRate)
   const lines = [
     `胜率：${winRate}`,
-    `爆头率（武器-强击伤害百分比）：${headshot}`,
+    `爆头率：${headshot}`,
+    headshotFormula,
   ]
   if (stats.updatedAt) lines.push(`统计数据更新于 ${formatShanghaiDateTime(stats.updatedAt)}`)
   return lines
@@ -175,6 +182,7 @@ export function formatPlayer(player: ResolvedPlayer, overview: PlayerOverview): 
     '【玩家资料】',
     `昵称：${safe(profile?.personaname ?? player.accountId)}`,
     `SteamID3：${player.accountId}`,
+    `SteamID64：${steamId64(player.accountId)}`,
     `Steam 链接：${safe(steamProfileUrl(player))}`,
     `当前段位：${safe(rankError ? `暂不可用（${rankError}）` : rankLabel(overview.rank, overview.ranks))}`,
     `近 30 天场次：${formatNumber(profile?.matches_played_last_30d)}`,
@@ -213,6 +221,7 @@ export function formatRank(
     '【段位信息】',
     `玩家：${safe(player.profile?.personaname ?? player.accountId)}`,
     `SteamID3：${player.accountId}`,
+    `SteamID64：${steamId64(player.accountId)}`,
     `Steam 链接：${safe(steamProfileUrl(player))}`,
     `当前段位：${safe(rankLabel(rank, ranks))}`,
     ...playerStatsLines(stats),
@@ -448,7 +457,9 @@ export function formatLeaderboard(
   const rows = entries.map(entry => {
     const topHeroes = entry.top_hero_ids?.slice(0, 3)
       .map(id => heroMap.get(id) ?? `英雄 ${id}`).join('、') || EMPTY
-    return `${entry.rank}. ${safe(entry.account_name ?? entry.possible_account_ids?.[0])}｜常用：${safe(topHeroes)}`
+    const id = entry.possible_account_ids?.[0]
+    const account = entry.account_name || (id ? 'SteamID3 ' + id : EMPTY)
+    return `${entry.rank}. ${safe(account)}｜常用：${safe(topHeroes)}`
   })
   const lines = [
     `${title}｜前 ${entries.length} 名`,
@@ -526,7 +537,8 @@ export function buildItemsReport(
   const gear = items.map(item => catalogue[item.item_id] ?? icons.gear[item.item_id])
   const rows = items.map((item, i) => `${i + 1}. ${safe(gear[i]?.name ?? '未收录道具')}｜出现在 ${formatNumber(item.builds)} 套构筑`)
   if (!rows.length) return '暂无出装物品统计数据。'
-  const text = [`【出装物品统计】${hero ? safe(hero.name) : '全部英雄'}`, ...rows, ...snapshotFooter(snapshot)].join('\n')
+  const text = [`【出装物品统计】${hero ? safe(hero.name) : '全部英雄'}`, ...rows,
+    '查属性：道具详情 ' + safe(gear[0]?.name ?? '秘术爆发') + '   ·   实战：推荐出装 ' + safe(hero?.name ?? '阿紫'), ...snapshotFooter(snapshot)].join('\n')
   return { text, gear }
 }
 
@@ -544,7 +556,7 @@ export function formatHeroBuilds(
       `${formatNumber(item.players)} 名玩家`,
     )
   if (!rows.length) return '暂无英雄构筑统计数据。'
-  return [`【英雄构筑表现】${hero ? safe(hero.name) : '全部英雄'}`, ...rows, ...snapshotFooter(snapshot)].join('\n')
+  return [`【英雄构筑表现】${hero ? safe(hero.name) : '全部英雄'}`, ...rows, '查询整套装备和技能请发「推荐出装 ' + safe(hero?.name ?? '阿紫') + '」。', ...snapshotFooter(snapshot)].join('\n')
 }
 
 export function formatHeroCounters(

@@ -22,21 +22,59 @@ export const HELP_ENTRIES: HelpEntry[] = [
   },
   {
     key: 'patch',
-    title: '最新更新',
+    title: '游戏更新',
     signature: 'patch [页码]',
     summary: '查看最新 Deadlock 更新日志和中文翻译',
     details: ['先检查 Deadlock API 是否有新公告。内容未变化时复用本地译文。较长的日志可以翻页。'],
     examples: ['patch', 'patch 2'],
-    lookup: ['patch', '更新', '更新日志', '补丁', 'patches'],
+    lookup: ['patch', '游戏更新', '更新', '补丁', 'patches'],
+  },
+  {
+    key: 'bot-update', title: '查询机器人更新', signature: 'bot-update', summary: '机器人功能更新与修复记录',
+    details: ['只显示有公开标题的更新。游戏补丁请用 游戏更新。'], examples: ['bot-update'],
+    lookup: ['bot-update', '查询机器人更新', '机器人更新', '更新日志'],
+  },
+  {
+    key: 'hero-analysis', title: '英雄分析', signature: 'hero-analysis 英雄名', summary: '胜率、出场率、优势与劣势对位、常购装备',
+    details: ['查看实战出装与升级路线请用 推荐出装。'], examples: ['hero-analysis 阿紫'],
+    lookup: ['hero-analysis', '英雄分析'],
+  },
+  {
+    key: 'guide', title: '实战攻略', signature: 'guide 英雄名 [序号]', summary: '选一套完整出装，查看备选装备和技能加点',
+    details: ['默认展示首套完整方案。5 分钟内可直接回复序号切换，群聊请先 @机器人。技能加点 与 推荐出装 共用一张卡。发送 道具详情 加装备名称可查合成关系。'],
+    examples: ['guide 阿紫', 'guide 阿紫 2', '技能加点 阿紫'], lookup: ['guide', '推荐出装', '技能加点', '出装攻略'],
+  },
+  {
+    key: 'match-analysis', title: '比赛分析', signature: 'match-analysis 比赛ID', summary: '经济曲线与队内贡献',
+    details: ['发送 比赛 加比赛 ID 查看终局装备。'], examples: ['match-analysis 158875533'],
+    lookup: ['match-analysis', '比赛分析', '对局分析'],
+  },
+  {
+    key: 'item', title: '道具详情', signature: 'item 装备名', summary: '价格、属性、效果和合成路线',
+    details: ['支持查询战报、推荐出装和圣诞物品中的中文装备名。'], examples: ['item 秘术爆发'],
+    lookup: ['item', '道具详情', '道具', '装备详情'],
+  },
+  {
+    key: 'meta', title: '版本强度', signature: 'meta', summary: '胜率前十与上期相比的变化',
+    details: ['按游戏公告时间估算版本区间，与此前等长时段比较。'], examples: ['meta'], lookup: ['meta', '版本强度'],
+  },
+  {
+    key: 'compare', title: '实力对比', signature: 'compare 玩家A 玩家B', summary: '段位、胜率与 KDA',
+    details: ['用空格分隔玩家。带空格的昵称请加英文双引号。'], examples: ['compare 玩家A 玩家B'], lookup: ['compare', '实力对比'],
+  },
+  {
+    key: 'form', title: '近期状态', signature: 'form [玩家]', summary: '胜负与发挥趋势',
+    details: ['省略玩家查询绑定账户。最多统计 20 场有明确胜负的对局。'], examples: ['form 76561199741257120'],
+    lookup: ['form', '近期状态'],
   },
   {
     key: 'player',
     title: '玩家查询',
     signature: 'player [玩家]',
-    summary: '玩家昵称、段位、胜率和爆头率',
+    summary: '个人战绩概览',
     details: [
       '省略玩家时查询本人绑定的 Steam 账户；未绑定时提示先使用 bind。',
-      '展示昵称、SteamID3、当前段位、近 30 天场次、胜率和爆头率（武器强击伤害占比）。',
+      '展示昵称、SteamID3、当前段位、近 30 天场次、胜率和爆头率（按各英雄场次加权计算强击率）。',
       '支持 SteamID3、SteamID64、[U:1:账号ID]、Steam 社区个人资料链接或英文引号包裹的昵称。重名时会列出候选。',
     ],
     examples: ['player 76561199741257120', 'player', 'player "纽约的阿紫本人"'],
@@ -46,7 +84,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'rank',
     title: '段位查询',
     signature: 'rank [玩家]',
-    summary: '当前段位、胜率、爆头率、最近排位和常用英雄',
+    summary: '详细段位与常用英雄',
     details: [
       '省略玩家时查询本人绑定账户。展示 Steam 链接、当前段位、胜率、爆头率、最近排位和排位变化。',
       '自动附带常用英雄统计（同 hero-stats）。',
@@ -58,7 +96,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'ranks',
     title: '批量查询',
     signature: 'ranks [玩家1,玩家2]',
-    summary: '一次查询最多 5 名玩家的段位，图片模式附带平均段位徽章',
+    summary: '最多 5 人的段位',
     details: ['用逗号分隔多个玩家，最多 5 个；省略参数时查询本人绑定账户；未定级、账号受保护或未找到会分别标注；图片不可用时仍输出文字摘要。'],
     examples: ['ranks 76561199741257120', 'ranks'],
     lookup: ['ranks', '批量查询'],
@@ -89,7 +127,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'matches',
     title: '近期比赛',
     signature: 'matches [-n 数量] [玩家]',
-    summary: '按玩家查最近战绩，找到比赛 ID',
+    summary: '最近对局和 ID',
     details: ['省略玩家时查询本人绑定账户；默认显示最近 5 场，-n 需写在玩家参数前；每场显示胜负、英雄、KDA、时长、净资产和排位变化。'],
     examples: ['matches 76561199741257120', 'matches -n 3 76561199741257120'],
     lookup: ['matches', '战绩', '近期比赛'],
@@ -98,7 +136,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'match',
     title: '单场详情',
     signature: 'match 对局编号',
-    summary: '查看双方战绩、伤害、治疗和终局出装',
+    summary: '双方战绩与终局出装',
     details: ['按阵营显示 Steam 昵称、SteamID3、英雄、击杀/死亡/助攻、净资产与终局出装。战报右侧列出物品与技能，星形标记队内最高值。'],
     examples: ['match 12345678'],
     lookup: ['match', '比赛', '对局', '战报'],
@@ -107,7 +145,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'demo',
     title: '比赛回放',
     signature: 'demo 比赛ID',
-    summary: '按比赛 ID 获取可复制的 Demo 下载链接',
+    summary: '获取录像下载链接',
     details: [
       '先用战绩找到比赛 ID。默认查已收录的回放，缺少地址时可加 --steam 补查，消耗 Steam 回源额度。',
       '链接可用性取决于 Valve 的文件保留情况。下载后解压 .dem.bz2 得到 .dem 文件。',
@@ -119,7 +157,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'hero-stats',
     title: '常用英雄',
     signature: 'hero-stats [玩家]',
-    summary: '按场次列出前五名英雄的胜率、KDA 和最近使用时间',
+    summary: '前五名英雄的战绩',
     details: ['省略玩家时查询本人绑定账户；按场次列出最常用的 5 名英雄，显示胜率、场均 KDA、最近游玩和数据更新时间。'],
     examples: ['hero-stats 76561199741257120', 'hero-stats'],
     lookup: ['hero-stats', '常用英雄', '英雄统计'],
@@ -158,10 +196,10 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'build-items',
     title: '构筑物品',
     signature: 'build-items [英雄名]',
-    summary: '按构筑出现次数排列常用装备',
+    summary: '常用单件排行，整套请查推荐出装',
     details: ['可指定英雄，不指定则统计全部英雄；显示前 5 个物品及构筑出现次数。'],
     examples: ['build-items', 'build-items 亚伯拉姆斯'],
-    lookup: ['build-items', '出装', '常用道具', '道具'],
+    lookup: ['build-items', '出装', '常用道具'],
   },
   {
     key: 'hero-builds',
@@ -257,7 +295,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'enemies',
     title: '常遇对手',
     signature: 'enemies [玩家]',
-    summary: '查看交手次数最多的对手',
+    summary: '常见对手',
     details: ['省略玩家时查询本人绑定账户；显示前 5 名对手的交手场次、胜场和胜率；数据每天更新一次。'],
     examples: ['enemies 76561199741257120', 'enemies'],
     lookup: ['enemies', '对手'],
@@ -266,7 +304,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'mates',
     title: '常组队队友',
     signature: 'mates [玩家] [--party]',
-    summary: '查看同队次数最多的队友',
+    summary: '常见队友',
     details: ['省略玩家时查询本人绑定账户；显示前 5 名队友的同队场次和胜率；--party 仅统计同队 Steam 好友。'],
     examples: ['mates 76561199741257120', 'mates --party'],
     lookup: ['mates', '队友', '常组队'],
@@ -404,7 +442,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'live-url',
     title: '比赛直播地址',
     signature: 'live-url [比赛ID或房间码]',
-    summary: '查询比赛的直播观看地址',
+    summary: '获取观看地址',
     details: [
       '参数可以是比赛 ID，或自己创建的自定义房间码；省略时使用自己最新开始的自定义房间。',
       '直播地址由玩家或赛事方上报，未上报或比赛尚未直播时会提示暂无可用地址。',
@@ -416,7 +454,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     key: 'live-publish',
     title: '上报直播地址',
     signature: 'live-publish 直播地址 [比赛ID或房间码]',
-    summary: '为比赛上报直播观看地址',
+    summary: '为比赛上报直播地址',
     details: [
       '直播地址必须是 http:// 或 https:// 开头的链接。',
       '目标可以是比赛 ID 或自己创建的自定义房间码；省略时使用自己最新开始的自定义房间，并自动查询对局 ID。',
@@ -464,16 +502,16 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '玩家段位信息和比赛查询',
-    summary: '查询玩家、找比赛 ID、看战报、下载回放',
+    summary: '查询、实力对比、近期状态、比赛分析与回放',
     aliases: ['玩家和比赛查询'],
     sections: [
       {
         title: '玩家信息',
-        keys: ['player', 'rank', 'ranks', 'hero-stats'],
+        keys: ['player', 'rank', 'ranks', 'compare', 'hero-stats'],
       },
       {
         title: '比赛与战绩',
-        keys: ['matches', 'match', 'demo'],
+        keys: ['matches', 'form', 'match', 'match-analysis', 'demo'],
       },
       {
         title: '队友与对手',
@@ -487,20 +525,20 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '游戏数据查询',
-    summary: '圣诞物品、更新补丁、排行榜、英雄构筑和赛季资料',
+    summary: '英雄分析、推荐出装、道具详情、版本强度与游戏更新',
     aliases: ['游戏数据', '数据查询'],
     sections: [
       {
         title: '物品与出装',
-        keys: ['christmas', 'build-items'],
+        keys: ['guide', 'item', 'christmas', 'build-items'],
       },
       {
         title: '榜单与分布',
-        keys: ['leaderboard', 'hero-rank', 'top-players', 'rank-distribution'],
+        keys: ['meta', 'leaderboard', 'hero-rank', 'top-players', 'rank-distribution'],
       },
       {
         title: '英雄构筑与对位',
-        keys: ['hero-builds', 'counters', 'lane-matchups'],
+        keys: ['hero-analysis', 'hero-builds', 'counters', 'lane-matchups'],
       },
       {
         title: '游戏基础资料',
@@ -523,9 +561,9 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     title: '系统与帮助',
-    summary: '指令用法和 Deadlock API 状态',
+    summary: '查询机器人更新、管理员与接口状态',
     aliases: ['系统'],
-    keys: ['help', 'api-status', 'admins', 'broadcast'],
+    keys: ['help', 'bot-update', 'api-status', 'admins', 'broadcast'],
   },
   {
     title: '准星工具',

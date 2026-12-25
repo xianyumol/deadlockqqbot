@@ -10,8 +10,8 @@ export interface EndpointDefinition {
 export type EndpointId =
   | 'E1' | 'E2' | 'H1' | 'R9' | 'N8' | 'N9'
   | 'R1' | 'R2' | 'R7' | 'S1' | 'S2'
-  | 'A4' | 'A6' | 'A9' | 'A12' | 'A21' | 'A25' | 'A26'
-  | 'B2' | 'B3' | 'G6' | 'G8' | 'L2' | 'M1' | 'M3' | 'R6' | 'R8'
+  | 'A4' | 'A6' | 'A9' | 'A12' | 'A21' | 'A25' | 'A26' | 'A30' | 'A31' | 'A32'
+  | 'B2' | 'B3' | 'B4' | 'G6' | 'G8' | 'L2' | 'M1' | 'M3' | 'R6' | 'R8'
   | 'K1' | 'K2' | 'K3' | 'K4'
   | 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'O6'
   | 'N4' | 'N7' | 'R10' | 'R11' | 'Q1'
@@ -30,6 +30,9 @@ const definitions: EndpointDefinition[] = [
   { id: 'S1', method: 'GET', path: '/v1/players/steam', status: 'priority' },
   { id: 'S2', method: 'GET', path: '/v1/players/steam-search', status: 'priority' },
 
+  { id: 'A30', method: 'GET', path: '/v1/analytics/hero-stats', status: 'retained' },
+  { id: 'A31', method: 'GET', path: '/v1/analytics/item-stats', status: 'retained' },
+  { id: 'A32', method: 'GET', path: '/v1/analytics/ability-order-stats', status: 'retained' },
   { id: 'A4', method: 'GET', path: '/v1/analytics/badge-distribution', status: 'retained' },
   { id: 'A6', method: 'GET', path: '/v1/analytics/build-item-stats', status: 'retained' },
   { id: 'A9', method: 'GET', path: '/v1/analytics/hero-build-stats', status: 'retained' },
@@ -37,6 +40,7 @@ const definitions: EndpointDefinition[] = [
   { id: 'A21', method: 'GET', path: '/v1/analytics/lane-matchup-stats', status: 'retained' },
   { id: 'A25', method: 'GET', path: '/v1/analytics/scoreboards/heroes', status: 'retained' },
   { id: 'A26', method: 'GET', path: '/v1/analytics/scoreboards/players', status: 'retained' },
+  { id: 'B4', method: 'GET', path: '/v1/builds', status: 'retained' },
   { id: 'B2', method: 'GET', path: '/v1/assets/accolades/by-name/{name}', status: 'retained' },
   { id: 'B3', method: 'GET', path: '/v1/assets/accolades/{accolade_id}', status: 'retained' },
   { id: 'G6', method: 'GET', path: '/v1/assets/npc-units', status: 'retained' },

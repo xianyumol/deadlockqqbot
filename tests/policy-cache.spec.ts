@@ -35,10 +35,10 @@ const logger = { warn() {} }
 describe('接口策略与快照缓存', () => {
   it('白名单只包含批准接口且仅自定义房间和直播上报允许 POST', () => {
     const ids = Object.keys(ENDPOINTS).sort()
-    assert.equal(ids.length, 42)
+    assert.equal(ids.length, 46)
     assert.equal(ENDPOINTS.Q1.path, '/v2/patches')
     assert.deepEqual(ids, [
-      'A12', 'A21', 'A25', 'A26', 'A4', 'A6', 'A9', 'B2', 'B3', 'E1', 'E2', 'G6', 'G8', 'H1',
+      'A12', 'A21', 'A25', 'A26', 'A30', 'A31', 'A32', 'A4', 'A6', 'A9', 'B2', 'B3', 'B4', 'E1', 'E2', 'G6', 'G8', 'H1',
       'K1', 'K2', 'K3', 'K4', 'L2', 'M1', 'M3', 'N4', 'N7', 'N8', 'N9',
       'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'Q1',
       'R1', 'R10', 'R11', 'R2', 'R6', 'R7', 'R8', 'R9', 'S1', 'S2',

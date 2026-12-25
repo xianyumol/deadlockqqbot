@@ -105,6 +105,7 @@ export interface MatchInfo {
 }
 
 export interface MatchStats {
+  time_stamp_s?: number
   kills?: number
   deaths?: number
   assists?: number

@@ -66,13 +66,13 @@ describe('格式化', () => {
     assert.match(output, /近 30 天场次：8/)
     assert.match(output, /Steam 链接：https:\/\/example\.test\/profile/)
     assert.match(output, /胜率：50\.0%（10 场 5 胜）/)
-    assert.match(output, /爆头率（武器-强击伤害百分比）：25\.0%/)
+    assert.match(output, /爆头率：25\.0%/)
     assert.match(output, /统计数据更新于 \d{4}\/\d{2}\/\d{2}/)
     assert.doesNotMatch(output, /最近比赛：|【最近比赛】|【常用英雄】/)
 
     const withoutStats = formatPlayer(player, { ranks: [], heroes: [] })
     assert.match(withoutStats, /胜率：暂无数据/)
-    assert.match(withoutStats, /爆头率（武器-强击伤害百分比）：暂无数据/)
+    assert.match(withoutStats, /爆头率：暂无数据/)
 
     const record = formatPlayerMatchRecord(player, overview)
     assert.match(record, /【最近比赛】/)
@@ -98,7 +98,7 @@ describe('格式化', () => {
     assert.match(output, /当前段位：测试段位 2/)
     assert.match(output, /Steam 链接：https:\/\/steamcommunity\.com\/profiles\/76561197960265729/)
     assert.match(output, /胜率：60\.0%（20 场 12 胜）/)
-    assert.match(output, /爆头率（武器-强击伤害百分比）：35\.0%/)
+    assert.match(output, /爆头率：35\.0%/)
     assert.doesNotMatch(output, /最近排位：/)
     assert.doesNotMatch(output, /Badge|62/)
 
@@ -109,7 +109,7 @@ describe('格式化', () => {
       headshotRate: 25,
     })
     assert.match(percentOutput, /胜率：75\.0%/)
-    assert.match(percentOutput, /爆头率（武器-强击伤害百分比）：25\.0%/)
+    assert.match(percentOutput, /爆头率：25\.0%/)
 
     const lastMatch = formatRankLastMatch(rank)
     assert.match(lastMatch, /【最近排位】/)

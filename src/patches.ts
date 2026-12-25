@@ -89,15 +89,15 @@ function patchPage(result: PatchResult, page: number, notice = false) {
   const body = separator > 0 ? full.slice(separator + 1).trim() : translated || patch.body ? full : ''
   const pages = divide(body, notice ? 300 : 900)
   if (!pages.length) pages.push('暂无补丁正文。')
-  if (page > pages.length) return `本次更新日志共 ${pages.length} 页。请输入 更新 或有效页码。`
+  if (page > pages.length) return `本次更新日志共 ${pages.length} 页。请输入 游戏更新 或有效页码。`
   return [
-    `【${notice ? 'Deadlock 更新通知' : 'Deadlock 最新更新'}】${safe(title || patch.title)}`,
+    `【${notice ? 'Deadlock 游戏更新通知' : 'Deadlock 游戏更新'}】${safe(title || patch.title)}`,
     `${formatTimestamp(patch.publishedAt / 1000)}｜${patch.source === 'forum' ? '官方论坛' : 'Steam'}｜${translated ? '中文译文' : '英文原文'}`,
     ...(stale ? ['暂时无法确认最新版本，以下为本地缓存。'] : []),
     '',
     safe(pages[page - 1]),
-    ...(notice ? ['输入 更新 查看完整更新日志。'] : pages.length > 1
-      ? [`第 ${page}/${pages.length} 页${page < pages.length ? `，发送 更新 ${page + 1} 查看下一页。` : ''}`]
+    ...(notice ? ['输入 游戏更新 查看完整更新日志。'] : pages.length > 1
+      ? [`第 ${page}/${pages.length} 页${page < pages.length ? `，发送 游戏更新 ${page + 1} 查看下一页。` : ''}`]
       : []),
     `原文：${safe(patch.url)}`,
   ].join('\n')
@@ -159,7 +159,7 @@ export function registerPatchFeed(
     try {
       newest = latestPatch(await client.getPatches())
     } catch {
-      ctx.logger.warn('无法查询 Deadlock 最新更新。')
+      ctx.logger.warn('无法查询 Deadlock 游戏更新。')
     }
     if (disposed) return
     if (newest && (!patch || newest.publishedAt > patch.publishedAt

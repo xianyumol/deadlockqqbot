@@ -30,6 +30,15 @@ const baseConfig: Config = {
 }
 
 describe('出站违禁词过滤', () => {
+  it('装备名和数值片段免过滤，前后的普通违禁词依旧替换和记录', () => {
+    const logs: string[] = []
+    const filter = createBeforeSendHandler(new AhoCorasick(['爆发', '秘术爆发', '123', '3,123', '１２３', '违禁词']),
+      s => logs.push(s))
+    const session = { content: '秘术爆发 3,123 123.5% 012345 １２３ 违禁词 爆发', elements: [{type:'text'}] }
+    filter(session)
+    assert.equal(session.content, '秘术爆发 3,123 123.5% 012345 １２３ *** **')
+    assert.equal(logs.length,1)
+  })
   it('AC 自动机单次扫描可命中多词、重叠词并支持替换', () => {
     const automaton = new AhoCorasick(['加群', '代练', '违禁词1', 'ab', 'bc'])
     assert.equal(automaton.contains('欢迎加群一起玩'), true)

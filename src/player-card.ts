@@ -1,5 +1,5 @@
 import { DeadlockClient } from './api'
-import { formatNumber, formatPercentRate, formatTimestamp, PlayerStatsSummary, rankLabel, safe, steamProfileUrl } from './format'
+import { headshotFormula, formatNumber, formatPercentRate, formatTimestamp, PlayerStatsSummary, rankLabel, safe, steamId64, steamProfileUrl } from './format'
 import { formatShanghaiDateTime } from './snapshot'
 import { Hero, HeroStats, MatchMetadata, RankAsset, RankResponse, ResolvedPlayer } from './types'
 
@@ -106,7 +106,9 @@ export function formatCardText(card: PlayerCard) {
   const lines = [
     `【玩家资料】${safe(card.name)}`,
     `SteamID3：${card.accountId} · 当前段位：${safe(card.rank)}`,
+    `SteamID64：${steamId64(card.accountId)}`,
     `胜率 ${card.winRate}（${card.games}） · 爆头率 ${card.headshot}`,
+    headshotFormula,
     `近 30 天场次：${card.activity}`,
     '', '【最近排位】',
     `${card.recent} · ${card.date}`,

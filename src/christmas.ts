@@ -11,7 +11,7 @@ const sections = [
 type HolidayItem = Gear & { christmas: NonNullable<Gear['christmas']> }
 export interface ChristmasGroup { title: string; color: string; items: HolidayItem[] }
 
-export const holidayHint = '圣诞物品 武器 800  ·  圣诞物品 元灵 主动  ·  圣诞物品 雪橇'
+export const holidayHint = '圣诞物品 武器 800  ·  圣诞物品 元灵 主动  ·  道具详情 圣诞雪橇'
 
 export function holidayDetail(item: HolidayItem) {
   const { cost, active, related } = item.christmas

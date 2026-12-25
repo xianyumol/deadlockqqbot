@@ -4,6 +4,7 @@ import { Config } from './config'
 import { DeadlockStorage, RoomRecord } from './database'
 import { formatCustomRoomResult, splitMessage } from './format'
 import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
+import { CopyList, NumberCopy } from './number-copy'
 import { MatchMetadata } from './types'
 
 const MAX_RESULT_WAIT = 3 * 60 * 60 * 1000
@@ -46,6 +47,7 @@ export function registerRoomResultPoller(
   config: Config,
   client: DeadlockClient,
   storage: DeadlockStorage,
+  copies: NumberCopy,
 ): RoomResultPoller {
   const interval = Math.max(100, config.roomResultPollInterval ?? 15000)
   const sendAttempts = new Map<string, number>()
@@ -90,7 +92,7 @@ export function registerRoomResultPoller(
         throw error
       }
     }
-    const chunks = splitMessage(text, config.maxMessageLength)
+    const chunks = splitMessage(text, config.maxMessageLength, Infinity)
     const owner = room.ownerUserId
     if (!owner) {
       for (const [index, chunk] of chunks.entries()) {
@@ -220,10 +222,13 @@ export function registerRoomResultPoller(
     })
     const heroes = await client.getHeroes().catch(() => [])
     const profiles = await loadProfileNames(metadata, reference)
-    const text = formatCustomRoomResult(roomSummary(current), metadata, heroes, profiles)
+    const numbers = new CopyList()
+    const raw = formatCustomRoomResult(roomSummary(current), metadata, heroes, profiles)
+    const text = current.ownerUserId ? numbers.annotate(raw).replace('5 分钟内回复编号','房主可在 5 分钟内回复编号') : raw
     sendAttempts.set(current.id, Date.now())
     try {
       await sendResult(bot, current, text)
+      copies.save({ platform:bot.platform ?? current.platform ?? '', selfId:bot.selfId, channelId:current.channelId, userId:current.ownerUserId },numbers)
     } catch {
       return
     }

@@ -17,13 +17,17 @@ import type { Gear } from './loadout'
 import { aliasesFor, formatHelpCategory, formatHelpDetail, findHelpCategory, HELP_ENTRIES } from './help'
 import { HelpMenuController } from './help-menu'
 import { CensorSession, maskOutput } from './output-censor'
+import { CopyList, copyHint, NumberCopy, conversationKey } from './number-copy'
 import { canRespondToCommands } from './prefix'
 import type { PatchFeed } from './patches'
-import type { Broadcast } from './broadcast'
+import { botUpdates, Broadcast } from './broadcast'
+import { guide, heroAnalysis, itemReport, metaReport, BuildGuide } from './strategy'
+import { matchAnalysis, comparison, formReport, Analysis } from './performance'
 import { formatCardText, mostFrequentMate, playerCard, PlayerCard } from './player-card'
 import { logRoom, roomErrorDetails, roomReference } from './room-diagnostics'
 import {
   BatchRankItem,
+  rankLabel,
   MetricDefinition,
   PlayerStatsSummary,
   RoomSummary,
@@ -228,6 +232,7 @@ export function registerCommands(
   config: Config,
   client: DeadlockClient,
   storage: DeadlockStorage,
+  copies: NumberCopy,
   helpMenu?: HelpMenuController,
   censor?: (session: CensorSession) => void,
   patches?: PatchFeed,
@@ -238,7 +243,7 @@ export function registerCommands(
   const windowMs = (config.commandLimitWindowMinutes ?? 1) * 60000
   const limit = config.commandLimitCount ?? 10
   const pluginCommands = new Set(HELP_ENTRIES.map(entry => entry.key))
-  const playerCommands = new Set(['player', 'rank', 'ranks', 'matches', 'hero-stats', 'enemies', 'mates', 'bind'])
+  const playerCommands = new Set(['player', 'rank', 'ranks', 'matches', 'hero-stats', 'enemies', 'mates', 'bind', 'compare', 'form'])
   const commandUsage = new Map<string, { calls: number[]; cooldowns: Map<string, number> }>()
 
   function pruneUsage(usage: { calls: number[]; cooldowns: Map<string, number> }, now: number) {
@@ -300,7 +305,8 @@ export function registerCommands(
     maxChunks?: number,
   ): Promise<string | void> {
     try {
-      const chunks = splitMessage(await callback(), config.maxMessageLength, maxChunks)
+      const content = copies.text(session, await callback())
+      const chunks = splitMessage(content, config.maxMessageLength, maxChunks)
       if (chunks.length <= 1) return chunks[0] ?? ''
       if (!session) return chunks.join('\n\n')
       for (const chunk of chunks) await session.sendQueued(chunk)
@@ -447,8 +453,15 @@ export function registerCommands(
   ): Promise<string | void> {
     try {
       const result = await callback()
-      if (typeof result === 'string') return result
-      return await sendImageResult(session, result)
+      if (typeof result === 'string') return copies.text(session,result)
+      const numbers = new CopyList()
+      const caption = numbers.annotate(result.caption,false)
+      const followUps = (result.followUps ?? []).map(line => numbers.annotate(line,false))
+      if (numbers.values.length) {
+        followUps.push(copyHint)
+        if (session) copies.save(session,numbers)
+      }
+      return await sendImageResult(session, { ...result,caption,followUps })
     } catch (error) {
       if (!(error instanceof DeadlockApiError || error instanceof UserInputError ||
         error instanceof SnapshotUnavailableError)) {
@@ -466,33 +479,41 @@ export function registerCommands(
   function executeQuery(
     session: Session | undefined,
     query: () => Promise<string | {
-      text: string; card?: PlayerCard; badge?: Buffer; match?: MatchReport; history?: HistoryReport; gear?: Gear[]
+      text: string; card?: PlayerCard; badge?: Buffer; match?: MatchReport; history?: HistoryReport; gear?: Gear[]; build?: BuildGuide; analysis?: Analysis
       christmas?: { groups: ChristmasGroup[]; sourceNote: string }
     }>,
     maxChunks?: number,
   ) {
     return execute(session, async () => {
       const result = await query()
-      const { text: original, card, badge, match, history, gear, christmas } = typeof result === 'string' ? { text: result } : result
+      const { text: original, card, badge, match, history, gear, christmas, analysis, build } = typeof result === 'string' ? { text: result } : result
       const text = maskOutput(original, censor)
       if (!imageMode || !session || !text.startsWith('【')) return text
       try {
         const { renderPlayer, renderQuery, renderHistory, renderChristmas } = await import('./cards')
-        // 若整条消息还有需过滤的内容，只使用最终的安全文本绘图。
+        // 专用战报逐字段过滤，文字版中的千位分隔数字命中时也保留装备、头像与图表。
+        const numbers = new CopyList()
         let png: Buffer
-        if (christmas && text === original) {
+        if (build) {
+          png = await (await import('./guide-card')).renderGuide(build, displayName)
+        } else if (christmas && text === original) {
           png = await renderChristmas(christmas.groups, christmas.sourceNote)
-        } else if (match?.count && text === original) {
-          png = await (await import('./match-card')).renderMatch(match)
+        } else if (analysis) {
+          png = await (await import('./cards')).renderAnalysis(analysis, displayName, numbers)
+        } else if (match?.count) {
+          png = await (await import('./match-card')).renderMatch(match, displayName, numbers)
         } else if (history && text === original) {
-          png = await renderHistory(history)
+          png = await renderHistory(history, numbers)
         } else if (card && text === original) {
-          png = await renderPlayer(card)
+          png = await renderPlayer(card, numbers)
         } else {
-          png = await renderQuery(text, badge, gear)
+          png = await renderQuery(numbers.annotate(text), badge, gear)
         }
         const ids = await session.send(h.image(png, 'image/png'))
-        if (ids?.length) return ''
+        if (ids?.length) {
+          copies.save(session,numbers)
+          return ''
+        }
         ctx.logger.warn('图片未收到适配器发送确认，已回退到文字。')
       } catch (error) {
         ctx.logger.warn('查询图片生成或发送失败，已回退到文字。%s', error instanceof Error ? error.name : 'Error')
@@ -541,7 +562,7 @@ export function registerCommands(
       matches += played
       const rowWins = Number(row.wins)
       if (Number.isFinite(rowWins)) wins += rowWins
-      if (row.crit_shot_rate !== undefined) {
+      if (row.crit_shot_rate != null) {
         const rate = Number(row.crit_shot_rate)
         if (Number.isFinite(rate)) {
           headshotWeighted += rate * played
@@ -768,16 +789,100 @@ export function registerCommands(
       if (!isAdmin(session)) return '仅机器人管理员可以群发。'
       const content = h.select(message || '', 'text').map(element => element.attrs.content).join('').trim()
       if (!content) return '请输入要群发的文字。'
-      return broadcast('【管理员公告】\n' + safe(content), config.broadcastExcludedGroups)
+      return broadcast('【deadlock机器人管理员通知】\n' + safe(content), config.broadcastExcludedGroups)
     }))
 
-  if (patches) ctx.command('patch [page:posint]', '查看最新 Deadlock 更新日志')
+  if (patches) ctx.command('patch [page:posint]', '查看 Deadlock 游戏更新')
     .alias(...aliasesFor('patch'))
 
-    .usage('先检查是否有新公告。更新日志默认显示第 1 页，后续可使用 更新 2 查看。')
-    .example('更新')
-    .example('更新 2')
+    .usage('先检查是否有新公告。更新日志默认显示第 1 页，后续可使用 游戏更新 2 查看。')
+    .example('游戏更新')
+    .example('游戏更新 2')
     .action(({ session }, page = 1) => executeQuery(session, () => patches.query(page), Infinity))
+
+  ctx.command('bot-update', '查询机器人更新')
+    .alias(...aliasesFor('bot-update'))
+    .action(({ session }) => executeQuery(session, async () => botUpdates()))
+
+  // Re-enter the normal command parser for number replies, preserving @ rules, permissions and cooldowns.
+  type Selection = { expires: number; hero: string; ids: number[] }
+  const menus = new Map<string, Selection>()
+  const selectedBuild = new WeakMap<Session, number>()
+  const menuKey = conversationKey
+  ctx.setInterval(() => {
+    for (const [key,menu] of menus) if (Date.now() >= menu.expires) menus.delete(key)
+  }, 60000)
+  ctx.before('attach', session => {
+    if (!canRespondToCommands(session)) return
+    const key = menuKey(session)
+    const menu = menus.get(key)
+    if (!menu) return
+    const text = session.stripped.content.trim()
+    if (Date.now() >= menu.expires || !/^[1-9]$/.test(text)) {
+      menus.delete(key)
+      return
+    }
+    const n = Number(text)
+    if (menu.ids[n-1]) selectedBuild.set(session,menu.ids[n-1])
+    session.stripped.content = 'guide ' + menu.hero + ' ' + n
+    session.stripped.prefix = ''
+  })
+
+  ctx.command('guide <name:text>', '选择完整出装与技能加点')
+    .alias(...aliasesFor('guide'))
+    .example('推荐出装 阿紫 2')
+    .action(({ session }, input) => executeQuery(session, async () => {
+      const parsed = /^(.+?)\s+(\d+)$/.exec(input?.trim() ?? '')
+      const name = parsed?.[1] ?? input
+      return withOptionalHero(name, async hero => {
+        if (!hero) return '示例：推荐出装 阿紫 2'
+        const result = await guide(client,hero,parsed ? Number(parsed[2]) : 1,session && selectedBuild.get(session))
+        if (session && typeof result !== 'string' && result.build.choices.length > 1) {
+          menus.set(menuKey(session),{ hero: hero.name, expires:Date.now()+300000, ids:result.build.choices.map(c => c.id) })
+        }
+        return result
+      })
+    }, Infinity))
+
+  ctx.command('hero-analysis <name:text>', '英雄胜率、对位与常购装备')
+    .alias(...aliasesFor('hero-analysis'))
+    .action(({ session }, name) => executeQuery(session, () => withOptionalHero(name, async (hero, heroes) =>
+      hero ? heroAnalysis(client, hero, heroes) : '示例：英雄分析 阿紫')))
+
+  ctx.command('item <name:text>', '道具属性与升级关系')
+    .alias(...aliasesFor('item'))
+    .action(({ session }, name) => executeQuery(session, async () => itemReport(name ?? '', await client.getItems())))
+
+  ctx.command('meta', '版本强度')
+    .alias(...aliasesFor('meta'))
+    .action(({ session }) => executeQuery(session, async () => metaReport(client, await client.getHeroes())))
+
+  ctx.command('form [query:text]', '近期状态')
+    .alias(...aliasesFor('form'))
+    .action(({ session }, query) => executeQuery(session, () => withPlayer(session, query, async player =>
+      formReport(player, await client.getMatchHistory(player.accountId)))))
+
+  ctx.command('compare <first:string> <second:string>', '实力对比')
+    .alias(...aliasesFor('compare'))
+    .action(({ session }, first, second) => executeQuery(session, async () => {
+      if (!first || !second) return '用法：实力对比 玩家A 玩家B'
+      const resolve = (input: string) => withPlayer(session, input, async player => player)
+      const [a,b] = await Promise.all([resolve(first), resolve(second)])
+      if (typeof a === 'string') return a
+      if (typeof b === 'string') return b
+      if (a.accountId === b.accountId) return '请指定两名不同的玩家。'
+      const ranks = await client.getRanks().catch(() => [])
+      async function side(player: ResolvedPlayer) {
+        const id = player.accountId
+        const [rank, stats, history] = await Promise.allSettled([
+          client.getRank(id), client.getHeroStats(id), client.getMatchHistory(id),
+        ])
+        return { player, rank: rank.status === 'fulfilled' ? rankLabel(rank.value, ranks) : '暂不可用',
+          stats: summarizePlayerStats(stats), history: history.status === 'fulfilled' ? history.value : undefined }
+      }
+      const [left,right] = await Promise.all([side(a),side(b)])
+      return comparison(left,right)
+    }))
 
   ctx.command('bind [query:text]', '绑定或查看本人 Steam 账户')
     .alias(...aliasesFor('bind'))
@@ -863,7 +968,7 @@ export function registerCommands(
   if (imageMode) playerCommand.alias('rank', ...aliasesFor('rank'))
   else ctx.command('rank [query:text]', '查询玩家段位、胜率、爆头率和常用英雄')
     .alias(...aliasesFor('rank'))
-    .usage('省略玩家时查询本人绑定账户；自动附带常用英雄统计；展示胜率、爆头率（武器-强击伤害百分比）；玩家参数格式与 查询 相同；未定级或暂无记录时会明确提示。')
+    .usage('省略玩家时查询本人绑定账户；自动附带常用英雄统计；展示胜率、爆头率（按各英雄有效场次加权）；玩家参数格式与 查询 相同；未定级或暂无记录时会明确提示。')
     .example('段位 76561199741257120')
     .example('段位')
     .action(({ session }, query) => executeImage(session, () => withPlayer(session, query, async player => {
@@ -958,20 +1063,37 @@ export function registerCommands(
       return safe(message)
     }))
 
+  async function readMatch(matchId: string, equipment: boolean) {
+    const [metadata, heroes] = await Promise.all([client.getMatchMetadata(matchId), client.getHeroes().catch(() => [])])
+    const players = matchParticipants(metadata)
+    const ids = players.flatMap(p => p.account_id ? [p.account_id] : [])
+    const needItems = equipment && players.some(p => p.items?.length)
+    const [names, items] = await Promise.all([profileNames(ids), needItems ? client.getItems() : undefined])
+    return { metadata, report: matchReport(matchId, metadata, heroes, names, items?.gear) }
+  }
+
+  ctx.command('match-analysis <matchId:string>', '双方经济曲线与队内贡献')
+    .alias(...aliasesFor('match-analysis'))
+    .action(({ session }, matchId) => executeQuery(session, async () => {
+      if (!/^[1-9]\d{0,31}$/.test(matchId)) return '比赛 ID 必须是正整数。'
+      const { metadata, report } = await readMatch(matchId, false)
+      if (!report.count) return '比赛暂无可分析的玩家数据。'
+      return matchAnalysis(metadata, report)
+    }, Infinity))
+
   ctx.command('match <matchId:string>', '查询单场比赛详情')
     .alias(...aliasesFor('match'))
     .usage('按阵营查看玩家、英雄、击杀/死亡/助攻、伤害、治疗和终局出装。首次查询可能需要等待 API 返回数据。')
     .example('比赛 12345678')
     .action(async ({ session }, matchId) => executeQuery(session, async () => {
       if (!/^[1-9]\d{0,31}$/.test(matchId)) return '比赛 ID 必须是正整数。'
-      const [metadata, heroes] = await Promise.all([client.getMatchMetadata(matchId), client.getHeroes().catch(() => [])])
-      const ids = matchParticipants(metadata).flatMap(player => player.account_id ? [player.account_id] : [])
-      const hasItems = matchParticipants(metadata).some(player => player.items?.length)
-      const [names, items] = await Promise.all([profileNames(ids), hasItems ? client.getItems() : undefined])
-      const match = matchReport(matchId, metadata, heroes, names, items?.gear)
+      const { report: match } = await readMatch(matchId, true)
       if (imageMode) {
         for (const { members } of match.teams) {
-          for (const row of members) row.name = displayName(row.name)
+          for (const row of members) {
+            row.name = displayName(row.name)
+            row.hero = displayName(row.hero)
+          }
         }
       }
       return { text: formatReport(match), match }

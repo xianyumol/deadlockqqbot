@@ -97,14 +97,32 @@ interface VersionNotice extends Delivery {
   text: string
 }
 
+type Change = { id: string; title: string; notify?: boolean }
+
+function historyList(): Change[] {
+  try {
+    const rows = JSON.parse(readFileSync(join(__dirname, 'git-history.json'), 'utf8'))
+    return rows.filter((row: Change) => typeof row?.id === 'string' && typeof row.title === 'string')
+  } catch {
+    return []
+  }
+}
+
+function announced(commit: Change) {
+  return commit.title.trim() && (commit.notify ?? commit.title !== '更新 Deadlock 机器人')
+}
+
+export function botUpdates() {
+  const rows = historyList().filter(announced).slice(0, 6)
+  return ['【查询机器人更新】最近发布的功能与修复',
+    ...rows.map(row => safe(row.id.slice(0, 8)) + '   ·   ' + safe(row.title)),
+    ...(!rows.length ? ['当前安装包暂无公开的机器人更新记录。'] : []),
+    '查看游戏补丁请发送「游戏更新」。'].join('\n')
+}
+
 export function registerVersionNotice(ctx: Context, config: Config, storage: DeadlockStorage, send: Broadcast) {
   if (config.botUpdateEnabled === false) return
-  let history: Array<{ id: string; title: string; notify?: boolean }>
-  try {
-    history = JSON.parse(readFileSync(join(__dirname, 'git-history.json'), 'utf8'))
-  } catch {
-    return
-  }
+  const history = historyList()
   const latest = history[0]
   if (!latest) return
   const key = 'bot:git-notice'
@@ -118,8 +136,8 @@ export function registerVersionNotice(ctx: Context, config: Config, storage: Dea
       if (notice?.id !== latest.id) {
         const previous = history.findIndex(commit => commit.id === notice?.id)
         const changes = history.slice(0, previous > 0 ? previous : 1)
-          .filter(commit => commit.title.trim() && (commit.notify ?? commit.title !== '更新 Deadlock 机器人'))
-        const text = [`【机器人更新】${latest.id.slice(0, 8)}`, ...changes.map(commit => '• ' + safe(commit.title))].join('\n')
+          .filter(announced)
+        const text = [`【查询机器人更新】${latest.id.slice(0, 8)}`, ...changes.map(commit => '• ' + safe(commit.title))].join('\n')
         notice = { id: latest.id, text, sent: [], complete: !notice || changes.length === 0 }
         await storage.setAsset(key, notice)
       }

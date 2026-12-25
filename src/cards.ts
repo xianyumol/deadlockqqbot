@@ -3,7 +3,10 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { h } from 'koishi'
 import type { PlayerCard } from './player-card'
 import type { Gear } from './loadout'
+import type { Point, Analysis } from './performance'
+import { formatDuration, formatNumber, steamId64 } from './format'
 import type { HistoryReport } from './format'
+import { CopyList, copyHint } from './number-copy'
 import { art } from './card-icons'
 import { brass, circle, finish, fonts, ice, ink, label, line, muted, paper, Pen, rect, rule, seal, sheet, star } from './card-theme'
 
@@ -48,7 +51,7 @@ function dial(c: Pen, x: number, y: number, r: number, color: string) {
   c.restore()
 }
 
-export async function renderPlayer(card: PlayerCard) {
+export async function renderPlayer(card: PlayerCard, copies = new CopyList()) {
   const count = Math.max(card.heroes.length, 1)
   const bottom = 658 + count * 103
   const { c } = sheet(w, bottom + 350, '玩家档案', 'P L A Y E R    •    R E C O R D')
@@ -63,8 +66,10 @@ export async function renderPlayer(card: PlayerCard) {
   if (!await image(c, card.avatar, 171, 284, 161, true)) {
     label(c, Array.from(card.name)[0] || '?', 171, 281, 76, paper, 138, 800, 'center', 'title')
   }
-  label(c, card.name, 307, 255, 49, paper, 425, 700)
-  label(c, 'SteamID3   ' + card.accountId, 309, 323, 26, muted, 408, 500, 'left', 'number')
+  label(c, card.name, 307, 235, 49, paper, 425, 700)
+  label(c, copies.mark(card.accountId) + ' SteamID3    ' + card.accountId, 298, 300, 24, muted, 447, 600)
+  const steam64 = steamId64(card.accountId)
+  label(c, copies.mark(steam64) + ' SteamID64  ' + steam64, 298, 346, 23, muted, 447, 600)
   for (let i = 0; i < 48; i++) {
     c.save()
     c.translate(881, 260)
@@ -76,7 +81,7 @@ export async function renderPlayer(card: PlayerCard) {
   label(c, card.rank, 881, 364, 31, brass, 294, 700, 'center', 'title')
   const metrics = [
     ['胜率', card.winRate, card.games],
-    ['爆头率', card.headshot, '武器强击伤害占比'],
+    ['爆头率', card.headshot, 'Σ(强击率×场次)÷有效场次'],
     ['近 30 天', card.activity, '比赛场次'],
   ]
   metrics.forEach(([name, value, detail], i) => {
@@ -87,7 +92,7 @@ export async function renderPlayer(card: PlayerCard) {
     }
     label(c, name, x, 443, 26, muted, 290, 600, 'center')
     label(c, value, x, 500, 55, i ? paper : brass, 290, 700, 'center', 'number')
-    label(c, detail, x, 554, 22, muted, 306, 500, 'center')
+    label(c, detail, x, 554, i === 1 ? 19 : 22, muted, 306, 500, 'center')
   })
   rule(c, 588, w)
   label(c, '常用英雄', 64, 625, 32, brass, 243, 800, 'left', 'title')
@@ -117,18 +122,19 @@ export async function renderPlayer(card: PlayerCard) {
     label(c, i ? '最常组队' : '最近排位', x + 57, y + 43, 29, color, 265, 700, 'left', 'title')
   }
   label(c, card.delta, 497, y + 44, 29, brass, 142, 700, 'right', 'number')
-  label(c, card.recent, 75, y + 95, 36, paper, 420, 700, 'left', 'number')
+  label(c, copies.mark(card.recent.replace(/^#/,'')) + card.recent, 65, y + 95, 33, paper, 420, 700, 'left', 'number')
   label(c, card.date, 76, y + 141, 23, muted, 426)
   label(c, '本场荣誉   ' + card.honors, 76, y + 184, 23, brass, 424)
-  label(c, card.mate, 580, y + 107, 34, paper, 423, 700)
+  label(c, copies.mark(/^SteamID3 (\d+)$/.exec(card.mate)?.[1]) + card.mate, 580, y + 107, 31, paper, 423, 700)
   label(c, card.together, 580, y + 170, 23, '#ccdbe7', 425)
   label(c, '英雄统计更新于  ' + card.updated, pad, y + 271, 22, muted, 737)
   label(c, '北京时间', end, y + 271, 22, muted, 217, 500, 'right')
+  label(c, copyHint, w/2, y+304, 21, brass, 965, 600, 'center')
   return finish(c, w, bottom + 350)
 }
 
-export async function renderHistory({ rows, name }: HistoryReport) {
-  const height = 377 + rows.length * 122
+export async function renderHistory({ rows, name }: HistoryReport, copies = new CopyList()) {
+  const height = 422 + rows.length * 122
   if (!rows.length || height > 5100) throw new Error('近期比赛不适合单张图片')
   const { c } = sheet(w, height, '近期比赛', 'M A T C H    •    H I S T O R Y')
   const sprites = await art()
@@ -155,14 +161,15 @@ export async function renderHistory({ rows, name }: HistoryReport) {
     sprites.portrait(c, row.heroId, row.hero, 106, y, 39, color)
     label(c, row.hero, 165, y - 21, 25, paper, 125, 700)
     label(c, row.result, 166, y + 20, 24, color, 122, 600)
-    label(c, '#' + row.id, centers[1], y - 19, 28, paper, 197, 600, 'center', 'number')
+    label(c, copies.mark(row.id) + '#' + row.id, centers[1], y - 19, 24, paper, 231, 700, 'center')
     label(c, row.date.replace(/:\d\d$/, ''), centers[1], y + 21, 21, '#ccc6bd', 209, 500, 'center', 'number')
     label(c, row.kda.split('/').join(' / '), centers[2], y, 30, paper, 187, 700, 'center', 'number')
     label(c, row.duration, centers[3], y, 27, paper, 104, 500, 'center', 'number')
     label(c, row.wealth, centers[4], y, 27, paper, 121, 500, 'center', 'number')
     label(c, row.delta || '—', centers[5], y, 28, row.delta ? color : muted, 83, 700, 'center', 'number')
   })
-  rule(c, height - 32, w)
+  rule(c, height - 78, w)
+  label(c,copyHint,w/2,height-39,23,brass,970,600,'center')
   return finish(c, w, height)
 }
 
@@ -238,8 +245,86 @@ export async function renderHelp(content: string) {
   return finish(c, w, height)
 }
 
+function drawCurve(c: Pen, curve: Point[], top: number, mask: (s: string) => string) {
+  const left = 149, right = 981, bottom = top + 287
+  const start = curve[0].time, duration = curve.at(-1)!.time - start
+  const ceiling = Math.max(10000, Math.ceil(Math.max(...curve.map(p => Math.max(p.amber,p.blue))) / 40000) * 40000)
+  rect(c, pad, top, end-pad, 351, '#1c1e20')
+  const x = (t: number) => left + (right-left) * (t-start) / duration
+  const y = (n: number) => bottom - 205 * n / ceiling
+  for (let i = 0; i <= 4; i++) {
+    const value = ceiling * i / 4
+    line(c,left,y(value),right,y(value),'#414243')
+    label(c,value / 1000 + 'k',128,y(value),20,muted,74,500,'right')
+  }
+  let last = -Infinity
+  for (const p of curve) {
+    const pos = x(p.time)
+    if (p !== curve.at(-1) && (pos-last < 132 || right-pos < 116)) continue
+    label(c,mask(formatDuration(p.time)),pos,bottom+29,21,paper,104,500,'center')
+    last = pos
+  }
+  for (const [key, color, title, center] of [['amber', '#ffba5b','隐王',310], ['blue','#8fbfff','源祖',747]] as const) {
+    label(c,title + '   ' + mask(formatNumber(curve.at(-1)![key])),center,top+39,27,color,395,700,'center')
+    for (let i=1; i<curve.length; i++) {
+      const prev = curve[i-1], p = curve[i]
+      line(c,x(prev.time),y(prev[key]),x(p.time),y(p[key]),color,5)
+    }
+    for (const p of curve) circle(c,x(p.time),y(p[key]),5,color,ink,1)
+  }
+}
+
+export async function renderAnalysis(data: Analysis, mask: (s: string) => string, copies = new CopyList()) {
+  const sprites = await art()
+  const chart = data.curve.length > 1
+  const start = chart ? 608 : 315
+  const height = start + data.sides.reduce((n,t) => n + 100 + 86*t.rows.length, 0) + 110
+  if (height > 5100) throw new Error('参赛人数过多')
+  const { c } = sheet(w, height, '比赛分析', copies.mark(data.id) + '#' + mask(data.id) + '   ·   ' + mask(data.duration))
+  label(c, '双方经济走势', pad+14, 192, 31, paper, 240, 700)
+  label(c,'回复 1 复制比赛 ID',278,193,21,muted,235)
+  const final = data.curve.at(-1)
+  if (final) {
+    const diff = final.amber - final.blue
+    const lead = diff === 0 ? '持平' : (diff > 0 ? '隐王领先 ' : '源祖领先 ') + mask(formatNumber(Math.abs(diff)))
+    label(c, mask(formatDuration(final.time)) + '    ' + lead, end-14, 193, 27, diff >= 0 ? brass : ice, 635, 600, 'right')
+  }
+  if (chart) drawCurve(c,data.curve,227,mask)
+  else label(c,'全员经济采样点不足，暂时无法绘制曲线。',pad+14,257,25,muted,900)
+  let y = start
+  for (const side of data.sides) {
+    const blue = side.team === 1
+    const accent = blue ? '#93beff' : '#ffc06a'
+    rect(c,pad,y,end-pad,94,blue ? '#253a5a' : '#4b331d')
+    label(c,side.title + (side.won ? '   胜利' : ''),pad+21,y+30,29,accent,292,800)
+    label(c,'伤害 ' + mask(formatNumber(side.dmg)) + '   ·   经济 ' + mask(formatNumber(side.gold)),
+      pad+21,y+69,21,paper,465)
+    const cols = [606,782,953]
+    const headings = ['伤害占比','经济占比','参团率']
+    headings.forEach((s,i) => label(c,s,cols[i],y+48,25,accent,162,700,'center'))
+    y += 100
+    for (const [i,r] of side.rows.entries()) {
+      rect(c,pad,y,end-pad,82,i%2 ? '#1e2124' : '#25282a')
+      sprites.portrait(c,r.heroId,mask(r.hero),92,y+41,31,accent)
+      label(c,mask(r.name),145,y+25,26,paper,365,700)
+      label(c,mask(r.hero),145,y+58,22,accent,365)
+      const values = [r.damage,r.income,r.involvement]
+      values.forEach((s,j) => {
+        const x = cols[j]
+        label(c,mask(s),x,y+32,29,paper,134,700,'center','number')
+        rect(c,x-58,y+60,116,5,'#414449')
+        if (s !== '—') rect(c,x-58,y+60,116*Math.min(1,parseFloat(s)/100),5,accent)
+      })
+      y += 86
+    }
+  }
+  rule(c, y+16, w)
+  label(c,'伤害和经济为队内占比    ·    参团率 =（击杀 + 助攻）÷ 队伍击杀',w/2,y+59,24,muted,974,500,'center')
+  return finish(c,w,height)
+}
+
 export async function renderQuery(content: string, badge?: Buffer, gear?: Gear[]) {
-  const sprites = gear ? await art() : undefined
+  const sprites = gear ? await art(gear) : undefined
   const [heading, ...lines] = h.unescape(content).split('\n')
   const [, title, subtitle] = heading.match(/^【([^】]+)】(.*)$/) ?? ['', '数据查询', heading]
   const titleLines = wrap(subtitle.trim(), 31, badge ? 750 : 937, 700)
@@ -292,7 +377,7 @@ export async function renderChristmas(groups: ChristmasGroup[], sourceNote: stri
   const height = 319 + groups.reduce((h, g) => h + 82 + Math.ceil(g.items.length / 3) * 108, 0)
   if (height > 5500) throw new Error('图鉴过长')
   const { c } = sheet(width, height, '圣诞物品图鉴', 'W I N T E R    •    2 0 2 6')
-  const sprites = await art()
+  const sprites = await art(groups.flatMap(g => g.items))
   label(c, holidayHint, width / 2, 193, 26, paper, width - 110, 600, 'center')
   label(c, sourceNote, width / 2, 238, 22, muted, width - 110, 500, 'center')
   let y = 265
