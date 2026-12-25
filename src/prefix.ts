@@ -1,4 +1,11 @@
 import { Context, h, Session } from 'koishi'
+import { HELP_ENTRIES } from './help'
+
+// Match the longest Chinese alias that accepts arguments.
+const joinedAliases = HELP_ENTRIES
+  .filter(entry => entry.signature.includes(' '))
+  .flatMap(entry => entry.lookup.filter(alias => /\p{Script=Han}/u.test(alias)))
+  .sort((a, b) => b.length - a.length)
 
 function normalizeCommandToken(token: string): string {
   return token.toLocaleLowerCase().replace(/_/g, '-')
@@ -36,18 +43,31 @@ export function registerSlashPrefixCompatibility(ctx: Context) {
     // The core parser otherwise ignores messages that mention someone else.
     if (session.isDirect && stripped.hasAt) stripped.appel = true
     const content = stripped?.content
-    if (!content || !content.startsWith('/')) return
-    const body = content.slice(1)
+    if (!content) return
+    const slash = content.startsWith('/')
+    const body = slash ? content.slice(1) : content
     if (!body || /^\s/.test(body)) return
     const token = body.split(/\s/, 1)[0]
     if (!token) return
 
     const command = ctx.$commander.resolve(normalizeCommandToken(token))
     if (command) {
-      stripped.content = body
+      if (slash) {
+        stripped.content = body
+        stripped.prefix = ''
+      }
+      return
+    }
+
+    // An exact alias (including commands without arguments) always wins.
+    const alias = joinedAliases.find(name => token.startsWith(name) && token.length > name.length
+      && ctx.$commander.resolve(name))
+    if (alias) {
+      stripped.content = alias + ' ' + body.slice(alias.length)
       stripped.prefix = ''
       return
     }
+    if (!slash) return
 
     session.response = async () => `未找到指令“${h.escape(`/${token}`)}”。\n输入 帮助 查看分类菜单。`
   })

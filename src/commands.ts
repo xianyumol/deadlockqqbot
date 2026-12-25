@@ -761,6 +761,49 @@ export function registerCommands(
 
   const defaultMatchCount = Math.min(config.defaultMatchCount, config.maxMatchCount)
 
+  const introduction = [
+    '【Deadlock 随身战绩助手】纽约的阿紫本人 developed by xianyumol',
+    '刚打完一场？想看看自己打得怎么样、对手出了什么装备？把比赛 ID 或 Steam 昵称交给我，就能在 QQ 里查看图文战报。',
+    '',
+    '【查玩家与比赛】',
+    '查询 纽约的阿紫本人',
+    '一张玩家卡查看段位、胜率、常用英雄、最近排位和常组队好友。',
+    '绑定 你的SteamID（示例：绑定 76561199741257120）',
+    '绑定自己的 Steam 账号后，直接发送 查询、战绩 或 近期状态 即可查看本人数据。',
+    '比赛 158875533',
+    '查看双方玩家战绩、英雄技能和完整终局出装。发送 比赛分析 158875533 还能看经济走势和队内贡献。',
+    '',
+    '【上分攻略】',
+    '推荐出装 阿紫',
+    '查看热门完整出装、购买时间、胜率和技能加点，回复序号切换不同方案。',
+    '英雄分析 阿紫 · 版本强度 · 道具详情 秘术爆发',
+    '了解英雄对位、版本胜率和装备升级路线。',
+    '',
+    '【还有这些玩法】',
+    '回放 比赛ID 获取录像下载链接，创建房间 组织好友约战，准星图片 1 预览内置准星，游戏更新 查看中文补丁日志。',
+    '卡片上带编号的 ID 可以回复序号复制。发送 帮助 查看全部指令。',
+    '群聊请先 @机器人，私聊直接发送。中文指令与参数连写也能识别，例如 比赛158875533。',
+  ].join('\n')
+
+  ctx.command('intro', '认识 Deadlock 机器人')
+    .alias(...aliasesFor('intro'))
+    .action(({ session }) => executeQuery(session, async () => introduction, Infinity))
+
+  ctx.command('intro-broadcast', '群发机器人介绍')
+    .alias(...aliasesFor('intro-broadcast'))
+    .action(({ session }) => execute(session, async () => {
+      if (!isAdmin(session)) return '仅机器人管理员可以群发。'
+      if (!broadcast) return '群发服务暂不可用。'
+      return broadcast('【deadlock机器人管理员通知】\n' + introduction, config.broadcastExcludedGroups)
+    }))
+
+  ctx.command('am-admin', '查询本人机器人管理员身份')
+    .alias(...aliasesFor('am-admin'))
+    .action(({ session }) => {
+      if (!userContext(session)) return '无法识别当前用户。'
+      return isAdmin(session) ? '你是本机器人的管理员。' : '你不是本机器人的管理员。'
+    })
+
   ctx.command('help [command:string]', '查看分类帮助或单条指令用法', { authority: 0 })
     .alias(...aliasesFor('help'))
     .usage('不带参数显示分类菜单，回复序号后再弹出对应指令；带指令名查看单条用法，例如 帮助 查询。')

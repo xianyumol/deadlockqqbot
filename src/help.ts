@@ -274,6 +274,21 @@ export const HELP_ENTRIES: HelpEntry[] = [
     lookup: ['seasons', '赛季'],
   },
   {
+    key: 'intro', title: '机器人介绍', signature: 'intro', summary: '快速了解机器人特色和常用指令',
+    details: ['所有用户都可以查看介绍。管理员可使用 群发介绍 将相同介绍发送至群聊。'],
+    examples: ['intro'], lookup: ['intro', '机器人介绍', '介绍机器人', '自我介绍', '介绍'],
+  },
+  {
+    key: 'intro-broadcast', title: '群发介绍', signature: 'intro-broadcast', summary: '向所在群发送机器人介绍，仅限管理员',
+    details: ['使用管理员群发的排除群列表。'], examples: ['intro-broadcast'],
+    lookup: ['intro-broadcast', '群发介绍', '群发机器人介绍'],
+  },
+  {
+    key: 'am-admin', title: '本人管理员身份', signature: 'am-admin', summary: '查询自己是否拥有机器人管理员权限',
+    details: ['依据机器人管理员名单判断，不受 QQ 群管理员身份影响。'],
+    examples: ['am-admin'], lookup: ['am-admin', '我是管理员吗', '查询管理员身份', '管理员身份', '我是否是管理员'],
+  },
+  {
     key: 'admins', title: '机器人管理员', signature: 'admins', summary: '查看机器人管理员名单',
     details: ['也可以发送“管理员”。'], examples: ['admins'], lookup: ['admins', '管理员'],
   },
@@ -563,7 +578,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     title: '系统与帮助',
     summary: '查询机器人更新、管理员与接口状态',
     aliases: ['系统'],
-    keys: ['help', 'bot-update', 'api-status', 'admins', 'broadcast'],
+    keys: ['intro', 'help', 'bot-update', 'api-status', 'am-admin', 'admins', 'broadcast', 'intro-broadcast'],
   },
   {
     title: '准星工具',

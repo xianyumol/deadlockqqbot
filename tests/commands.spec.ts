@@ -507,6 +507,12 @@ describe('Deadlock 指令', () => {
       await user.shouldReply('admins', /mock:sender/)
       await user.shouldReply('群发 测试', /仅机器人管理员可以群发/)
       await instance.mock.client('sender').shouldReply('broadcast 测试', /未找到 OneBot/)
+      await user.shouldReply('我是管理员吗', '你不是本机器人的管理员。')
+      await instance.mock.client('sender').shouldReply('我是管理员吗', '你是本机器人的管理员。')
+      await user.shouldReply('群发介绍', /仅机器人管理员可以群发/)
+      await instance.mock.client('sender').shouldReply('群发介绍', /未找到 OneBot/)
+      const intro = (await user.receive('机器人介绍')).join('\n')
+      assert.match(intro, /查询 纽约的阿紫本人[\s\S]*比赛 158875533[\s\S]*推荐出装 阿紫/)
     } finally {
       await instance.stop()
     }
@@ -992,6 +998,19 @@ describe('Deadlock 指令', () => {
     const slashPreset = (await client.receive('/crosshair-presets 1')).join('\n')
     assert.equal(slashPreset, plainPreset)
     assert.match(slashPreset, /【内置准星 1】/)
+  })
+
+  it('中文指令连写参数、最长别名和群聊 @ 规则', async () => {
+    const expected = (await client.receive('查询 1')).join('\n')
+    assert.equal((await client.receive('查询1')).join('\n'), expected)
+    assert.equal((await client.receive('/玩家查询1')).join('\n'), expected)
+    assert.match((await client.receive('比赛分析99')).join('\n'), /比赛分析/)
+    assert.match((await client.receive('批量查询1,2')).join('\n'), /批量查询/)
+    assert.match((await client.receive('推荐出装测试英雄 2')).join('\n'), /方案 2/)
+    const group = app.mock.client('joined-user', 'joined-group')
+    const at = h.at(app.bots[0].selfId).toString() + ' '
+    assert.deepEqual(await group.receive('查询1'), [])
+    await group.shouldReply(at + '查询1', /玩家资料/)
   })
 
   it('未识别的斜杠指令返回清晰反馈', async () => {
