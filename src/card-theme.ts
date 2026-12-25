@@ -186,8 +186,8 @@ export function sheet(w: number, height: number, title: string, detail: string, 
   c.restore()
   seal(c, w / 2, top / 2, wide ? 63 : 54)
   const pad = wide ? 50 : 42
-  label(c, 'DEADLOCK', pad, top / 2 - 19, wide ? 54 : 43, paper, 385, 800, 'left', 'title')
-  label(c, '纽约的阿紫本人  developed by xianyumol', pad + 2, top / 2 + 30, wide ? 22 : 18, '#d1b790', 423, 500)
+  label(c, 'DEADLOCK', pad, top / 2 - 19, wide ? 58 : 47, paper, 423, 800, 'left', 'title')
+  label(c, '数据查询机器人', pad + 2, top / 2 + 30, wide ? 26 : 23, '#d1b790', 423, 600)
   label(c, title, w - pad, top / 2 - 16, wide ? 42 : 34, paper, w * .39, 700, 'right', 'title')
   label(c, detail, w - pad, top / 2 + 30, wide ? 23 : 19, brass, w * .4, 600, 'right')
   for (const x of [0, w - 1]) line(c, x, 0, x, height, '#62543f')
