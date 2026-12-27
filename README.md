@@ -1,4 +1,5 @@
 # Deadlock 数据查询机器人
+https://xianyumol.github.io/deadlockqqbot/
 
 基于 Koishi 和 Deadlock API 的 QQ 机器人插件。支持 OneBot 11，默认以图片展示查询结果。
 
