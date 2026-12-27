@@ -1,7 +1,0 @@
-{
-  "name": "deadlock-db-tools",
-  "private": true,
-  "dependencies": {
-    "postgres": "3.4.11"
-  }
-}
